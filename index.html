@@ -11408,7 +11408,7 @@ window.PDFGenerator = (function () {
     }
 
     // Deployed Google Apps Script Web App URL (florianleads@gmail.com)
-    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxV-0qKdnXa99iLDy_UAhWonIZ5WouoiSI0eqg3X56ICuXkGo_-zLUUQ9xs2OK4Yc4e/exec";
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw6heGQatxPARr7_uEenuBx2QkenedpMH2SrO5pVd7bEg_q4GUwx9ABTKu6shXoscjedQ/exec";
 
     function sendQuoteToFlorianLeads(qs) {
       const targetEmail = "florianleads@gmail.com";
@@ -11461,6 +11461,7 @@ window.PDFGenerator = (function () {
       // Use text/plain to avoid CORS preflight with Google Apps Script Web Apps
       fetch(GOOGLE_SCRIPT_URL, {
         method: "POST",
+        redirect: "follow",
         headers: {
           "Content-Type": "text/plain;charset=utf-8"
         },
@@ -11468,12 +11469,17 @@ window.PDFGenerator = (function () {
       })
         .then((res) => res.text())
         .then((txt) => {
-          let parsed = { ok: true };
+          let parsed = null;
           try {
             parsed = JSON.parse(txt);
-          } catch (e) {}
-          if (parsed && parsed.ok === false) {
-            throw new Error(parsed.message || "Email script returned an error.");
+          } catch (e) {
+            if (txt && txt.toLowerCase().includes("accounts.google.com")) {
+              throw new Error("Google Apps Script requires login. Set 'Who has access' to 'Anyone' in Deploy -> Manage deployments.");
+            }
+            throw new Error("Google Apps Script did not return valid JSON. Please verify the script is saved and deployed as 'Anyone'.");
+          }
+          if (!parsed || parsed.ok !== true) {
+            throw new Error((parsed && parsed.message) || "Email script returned an error.");
           }
           if (banner) {
             banner.style.background = "#ecfdf5";

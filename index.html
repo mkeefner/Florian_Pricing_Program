@@ -8765,25 +8765,14 @@ window.PDFGenerator = (function () {
 
     const lineItems = [];
 
-    // 1. Base 3-Bay Room Price
-    lineItems.push({
-      title: `${modelData.frameType} ${modelData.model} — Base 3-Bay Room`,
-      subtitle: `${modelData.frameDesign}, ${modelData.pitch}, ${modelData.eaveType}, ${modelData.wallType} (${modelData.projection} proj.)`,
-      qtyText: "Base (3 Bays)",
-      unitText: formatMoney(modelData.threeBayPrice),
-      totalText: formatMoney(modelData.threeBayPrice)
-    });
-
-    // 2. Additional Bays
+    // 1. Combined Room Price (Base 3-Bay + Additional Bays)
     const addBays = Math.max(0, bays - 3);
     lineItems.push({
-      title: `Additional Room Bays (Length: ${bayLengthText})`,
-      subtitle: addBays > 0
-        ? `${addBays} additional bay${addBays === 1 ? "" : "s"} beyond base 3 bays`
-        : "Standard 3-Bay configuration (0 additional bays)",
-      qtyText: `${addBays} Add. Bay${addBays === 1 ? "" : "s"}`,
-      unitText: `${formatMoney(modelData.addBayPrice)} / bay`,
-      totalText: formatMoney(pricing.addBaysCost)
+      title: `${modelData.frameType} ${modelData.model} — Total Price for ${bays}-Bays`,
+      subtitle: `${modelData.frameDesign}, ${modelData.pitch}, ${modelData.eaveType}, ${modelData.wallType} (${modelData.projection} proj. • ${bayLengthText})`,
+      qtyText: `${bays}-Bays`,
+      unitText: formatMoney(pricing.roomBaseCost),
+      totalText: formatMoney(pricing.roomBaseCost)
     });
 
     // 3. Gable Ends
@@ -10404,7 +10393,7 @@ window.PDFGenerator = (function () {
         </div>
       </div>
 
-      <div class="quote-sheet-grid-2">
+      <div class="quote-sheet-grid-2" style="align-items: stretch;">
         <div class="quote-box">
           <div class="quote-box-title">Customer Information</div>
           <div class="quote-box-content">
@@ -10416,40 +10405,36 @@ window.PDFGenerator = (function () {
           </div>
         </div>
 
-        <div class="quote-box">
-          <div class="quote-box-title">Selected Room Configuration</div>
-          <div class="quote-box-content">
-            <div class="kv-row"><span>Frame Type &amp; Model:</span><span>${modelData.frameType} — ${modelData.model}</span></div>
-            <div class="kv-row"><span>Series:</span><span>${modelData.seriesLabel}</span></div>
-            <div class="kv-row"><span>Frame Design &amp; Pitch:</span><span>${modelData.frameDesign} • ${modelData.pitch}</span></div>
-            <div class="kv-row"><span>Eave &amp; Wall Style:</span><span>${modelData.eaveType} • ${modelData.wallType}</span></div>
-            <div class="kv-row"><span>Frame Finish:</span><span>${quoteState.finishLabel}</span></div>
-            <div class="kv-row"><span>Number of Bays &amp; Gables:</span><span>${bayLengthText} • ${gableText}</span></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="quote-sheet-grid-2" style="align-items: stretch;">
-        <div class="quote-box">
-          <div class="quote-box-title">Architectural Dimensions &amp; Glazing Specs</div>
-          <div class="quote-box-content">
-            <div class="kv-row"><span>Projection (Width):</span><span>${modelData.projection}</span></div>
-            <div class="kv-row"><span>Overall Room Length:</span><span>${bayLengthText}</span></div>
-            <div class="kv-row"><span>Front Wall Height:</span><span>${modelData.frontWallHeight}</span></div>
-            <div class="kv-row"><span>Ridge Height:</span><span>${modelData.ridgeHeight}</span></div>
-            <div class="kv-row"><span>FW &amp; Roof Glass Count:</span><span>${modelData.fwRoofGlassCount}/bay (${specs.totalFwRoofGlass} total pcs)</span></div>
-            <div class="kv-row"><span>Gable Glass &amp; Returns:</span><span>${modelData.gableGlassCount}/gable (${specs.totalGableGlass} pcs) • ${modelData.gableReturns} return/gable</span></div>
-            <div class="kv-row"><span>Roof &amp; Wall Area:</span><span>Roof: ${specs.totalRoofSqFt} sq ft (${modelData.roofSqFt}/bay) • Wall: ${specs.totalWallSqFt} sq ft (${modelData.wallSqFt}/bay)</span></div>
-            <div class="kv-row"><span>Gable &amp; Total Glazing Area:</span><span>Gable: ${specs.totalGableSqFt} sq ft (${modelData.gableSqFt}/gable) • Total Glass: ${specs.totalGlazingSqFt} sq ft</span></div>
-          </div>
-        </div>
-
         <div class="quote-box" style="display: flex; flex-direction: column;">
           <div class="quote-box-title">Architectural Cross-Section Profile</div>
           <div class="quote-box-content" style="flex: 1; display: flex; align-items: center; justify-content: center;">
             <div style="width: 100%; height: 175px;">
               ${buildArchitecturalSVG(quoteState)}
             </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="quote-box" style="margin-bottom: 20px;">
+        <div class="quote-box-title">Room Configuration, Architectural Dimensions &amp; Glazing Specs</div>
+        <div class="quote-box-content" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px;">
+          <div>
+            <div class="kv-row"><span>Frame Type &amp; Model:</span><span>${modelData.frameType} — ${modelData.model}</span></div>
+            <div class="kv-row"><span>Series:</span><span>${modelData.seriesLabel}</span></div>
+            <div class="kv-row"><span>Frame Design &amp; Pitch:</span><span>${modelData.frameDesign} • ${modelData.pitch}</span></div>
+            <div class="kv-row"><span>Eave &amp; Wall Style:</span><span>${modelData.eaveType} • ${modelData.wallType}</span></div>
+            <div class="kv-row"><span>Frame Finish:</span><span>${quoteState.finishLabel}</span></div>
+            <div class="kv-row"><span>Overall Room Length (Bays):</span><span>${bayLengthText}</span></div>
+            <div class="kv-row"><span>Gable Ends:</span><span>${gableText}</span></div>
+          </div>
+          <div>
+            <div class="kv-row"><span>Projection (Width):</span><span>${modelData.projection}</span></div>
+            <div class="kv-row"><span>Front Wall Height:</span><span>${modelData.frontWallHeight}</span></div>
+            <div class="kv-row"><span>Ridge Height:</span><span>${modelData.ridgeHeight}</span></div>
+            <div class="kv-row"><span>FW &amp; Roof Glass Count:</span><span>${modelData.fwRoofGlassCount}/bay (${specs.totalFwRoofGlass} total pcs)</span></div>
+            <div class="kv-row"><span>Gable Glass &amp; Returns:</span><span>${modelData.gableGlassCount}/gable (${specs.totalGableGlass} pcs) • ${modelData.gableReturns} return/gable</span></div>
+            <div class="kv-row"><span>Roof &amp; Wall Area:</span><span>Roof: ${specs.totalRoofSqFt} sq ft (${modelData.roofSqFt}/bay) • Wall: ${specs.totalWallSqFt} sq ft (${modelData.wallSqFt}/bay)</span></div>
+            <div class="kv-row"><span>Gable &amp; Total Glazing Area:</span><span>Gable: ${specs.totalGableSqFt} sq ft (${modelData.gableSqFt}/gable) • Total Glass: ${specs.totalGlazingSqFt} sq ft</span></div>
           </div>
         </div>
       </div>
@@ -10467,19 +10452,11 @@ window.PDFGenerator = (function () {
           <tbody>
             <tr>
               <td>
-                <div class="item-main">${modelData.frameType} Model ${modelData.model} — Base 3-Bay Room</div>
-                <div class="item-sub">${modelData.frameDesign}, ${modelData.pitch}, ${modelData.eaveType}, ${modelData.wallType} (Projection: ${modelData.projection})</div>
+                <div class="item-main">${modelData.frameType} Model ${modelData.model} — Total Price for ${bays}-Bays</div>
+                <div class="item-sub">${modelData.frameDesign}, ${modelData.pitch}, ${modelData.eaveType}, ${modelData.wallType} (Projection: ${modelData.projection} • Length: ${bayLengthText})</div>
               </td>
-              <td>Base 3 Bays</td>
-              <td class="num"><strong>${fmtMoney(pricing.base3BayCost)}</strong></td>
-            </tr>
-            <tr>
-              <td>
-                <div class="item-main">Additional Bays (${bayLengthText})</div>
-                <div class="item-sub">${addBays} additional bay${addBays === 1 ? "" : "s"} beyond base 3-bay room</div>
-              </td>
-              <td>${addBays} Bays @ ${fmtMoney(modelData.addBayPrice)}/bay</td>
-              <td class="num"><strong>${fmtMoney(pricing.addBaysCost)}</strong></td>
+              <td>${bays}-Bays</td>
+              <td class="num"><strong>${fmtMoney(pricing.roomBaseCost)}</strong></td>
             </tr>
             <tr>
               <td>
@@ -10525,17 +10502,38 @@ window.PDFGenerator = (function () {
               <td colspan="2">TOTAL QUOTE PRICE (${modelData.frameType} ${modelData.model} • ${bayLengthText})</td>
               <td class="num" style="font-size: 18px;">${fmtMoney(pricing.grandTotal)}</td>
             </tr>
+            <tr style="background: var(--accent-light);">
+              <td colspan="2">
+                <div class="item-main" style="color: #8f4f10;">Materials Deposit (35% of Total)</div>
+                <div class="item-sub" style="color: #8f4f10;">Materials deposit is 35% of total, with remaining balance, shipping, and fees due prior to shipping.</div>
+              </td>
+              <td class="num" style="font-size: 15px; color: #8f4f10;"><strong>${fmtMoney(Math.round(pricing.grandTotal * 0.35 * 100) / 100)}</strong></td>
+            </tr>
+            <tr style="background: #f8fafc;">
+              <td colspan="2">
+                <div class="item-main">Remaining Balance (65% — Due Prior to Shipping, Plus Shipping &amp; Fees)</div>
+              </td>
+              <td class="num" style="font-size: 14px;"><strong>${fmtMoney(Math.round((pricing.grandTotal - Math.round(pricing.grandTotal * 0.35 * 100) / 100) * 100) / 100)}</strong></td>
+            </tr>
           </tbody>
         </table>
       </div>
 
+      <div class="quote-box" style="margin-bottom: 20px;">
+        <div class="quote-box-title">Payment Schedule &amp; Estimated Lead Time</div>
+        <div class="quote-box-content" style="font-size: 12.5px; color: var(--text-main); line-height: 1.6;">
+          <div style="margin-bottom: 6px;"><strong>Materials Deposit:</strong> 35% of total (${fmtMoney(Math.round(pricing.grandTotal * 0.35 * 100) / 100)}) with remaining balance (${fmtMoney(Math.round((pricing.grandTotal - Math.round(pricing.grandTotal * 0.35 * 100) / 100) * 100) / 100)}), shipping, and fees due prior to shipping.</div>
+          <div><strong>Estimated Lead Time:</strong> Lead times are approximately 10 weeks from the date the Florian shop drawings are approved.</div>
+        </div>
+      </div>
+
       <div class="quote-box" style="margin-bottom: 26px;">
         <div class="quote-box-title">Project Notes &amp; Terms</div>
-        <div class="quote-box-content" style="font-size: 12.5px; color: var(--text-muted); white-space: pre-line;">${
-          notes && notes.trim()
-            ? notes.trim()
-            : "Pricing includes room structure and selected glazing/accessories per the specifications above. Foundation/basewall construction, site preparation, installation, and applicable local taxes or freight are separate unless specifically itemized."
-        }</div>
+        <div class="quote-box-content" style="font-size: 11.5px; color: var(--text-muted); line-height: 1.55;">
+          <p style="margin-bottom: 10px; font-weight: 600; color: var(--text-main);">PRICES DO NOT INCLUDE INSTALLATION, FREIGHT (unless included above), UNLOADING OF FREIGHT, TAXES (except SC sales tax when applicable), SHOP DRAWINGS (unless specifically included above), PERMITS, BONDING, SITE PREPARATION, FLASHINGS, CAULK, ANCHORS, MASONRY, ELECTRIC WIRING AND HOOKUPS, PLUMBING AND DUCTING, FINAL CLEANING/WASHING, AND ANY OTHER ACCESSORIES/SERVICES NOT SHOWN OR ITEMIZED ABOVE. PRICES ARE SUBJECT TO CHANGE WITHOUT NOTICE PRIOR TO FLORIAN’S ACCEPTANCE OF OFFER. CHECK LOCAL BUILDING CODES PRIOR TO ORDERING. NOT RESPONSIBLE FOR TYPOGRAPHICAL ERRORS.</p>
+          <p style="margin-bottom: 10px;">Please review the terms and specifications within this “Sales Order” and call the above listed salesperson with any modifications or changes. If the above described system meets to your satisfaction, please sign this Sales Order below and return it to us as soon as possible together with your payment of the above Deposit Amount. Payment may be made by major credit card (please include your account information below), cashier’s check, money order, or certified check. This Deposit payment constitutes full and final settlement of the allocation of primary raw materials and any credit card remittance is not cancelable. By executing this Sales Agreement and including your credit card information below, you hereby authorize that your credit card be charged the Deposit Amount. Upon our receipt and acceptance of your order and deposit, we will send you an order acknowledgment and confirmation. The balance of the Purchase Price due shall be due COD but arrangements may be made to pay prior to shipping pursuant to terms provided by Florian in order to avoid additional COD charges.</p>
+          <p style="margin-bottom: 0;"><strong>Lead Time:</strong> Lead times are approximately 10 weeks from the date the Florian shop drawings are approved. <strong>Payment:</strong> Materials deposit is 35% of total, with remaining balance, shipping, and fees due prior to shipping.</p>
+        </div>
       </div>
 
       <div style="display: flex; justify-content: space-between; align-items: flex-end; padding-top: 24px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-muted);">
@@ -10657,22 +10655,11 @@ window.PDFGenerator = (function () {
     rows.push(`
       <tr>
         <td>
-          <div class="item-main">Base 3-Bay Room (${modelData.model})</div>
-          <div class="item-sub">${modelData.frameType} ${modelData.frameDesign} • ${modelData.eaveType} • ${modelData.wallType}</div>
+          <div class="item-main">Total Price for ${bays}-Bays (${modelData.model})</div>
+          <div class="item-sub">${modelData.frameType} ${modelData.frameDesign} • ${modelData.eaveType} • ${modelData.wallType} (${bayLengthText})</div>
         </td>
-        <td>3 Bays (Base)</td>
-        <td class="num"><strong>${fmtMoney(pricing.base3BayCost)}</strong></td>
-      </tr>
-    `);
-
-    rows.push(`
-      <tr>
-        <td>
-          <div class="item-main">Additional Bays (${bayLengthText})</div>
-          <div class="item-sub">${addBays} additional bay${addBays === 1 ? "" : "s"} beyond base 3 bays</div>
-        </td>
-        <td>${addBays} × ${fmtMoney(modelData.addBayPrice)}</td>
-        <td class="num"><strong>${fmtMoney(pricing.addBaysCost)}</strong></td>
+        <td>${bays}-Bays</td>
+        <td class="num"><strong>${fmtMoney(pricing.roomBaseCost)}</strong></td>
       </tr>
     `);
 
@@ -11386,8 +11373,7 @@ window.PDFGenerator = (function () {
         `Frame Finish: ${finishLabel}`,
         ``,
         `--- ITEMIZED PRICING BREAKDOWN ---`,
-        `Base 3-Bay Room (${modelData.model}): ${fmtMoney(pricing.base3BayCost)}`,
-        `Additional Bays (${addBays} add. bays): ${fmtMoney(pricing.addBaysCost)}`,
+        `Total Price for ${bays}-Bays (${modelData.frameType} ${modelData.model}): ${fmtMoney(pricing.roomBaseCost)}`,
         `Gable Ends (${gableText}): ${fmtMoney(pricing.gablesCost)}`
       ];
       if (modelData.frameType === "Sierra" && pricing.collarTiesCost > 0) {
@@ -11402,8 +11388,13 @@ window.PDFGenerator = (function () {
       selectedAccessories.forEach((a) => {
         lines.push(`${a.name} (Qty ${a.qty}): ${fmtMoney(a.total)}`);
       });
+      const depAmt = Math.round(pricing.grandTotal * 0.35 * 100) / 100;
+      const remAmt = Math.round((pricing.grandTotal - depAmt) * 100) / 100;
       lines.push(``);
       lines.push(`TOTAL QUOTE PRICE: ${fmtMoney(pricing.grandTotal)}`);
+      lines.push(`Materials Deposit (35%): ${fmtMoney(depAmt)}`);
+      lines.push(`Remaining Balance (65% + shipping & fees due prior to shipping): ${fmtMoney(remAmt)}`);
+      lines.push(`Estimated Lead Time: Approximately 10 weeks from the date Florian shop drawings are approved.`);
       return lines.join("\n");
     }
 

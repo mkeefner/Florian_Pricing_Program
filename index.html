@@ -9150,19 +9150,25 @@ window.PDFGenerator = (function () {
       summaryRows.push({ label: `SC Sales Tax (${pricing.taxRate}%):`, value: formatMoney(pricing.taxAmount) });
     }
 
+    const defaultNotes = notes && notes.trim()
+      ? notes.trim()
+      : "DISCLAIMER: PRICE GIVEN EXCLUDES: INSTALLATION, FREIGHT, TAX, BOARDER BROKER, UNLOADING OF FREIGHT, PERMITS, BONDING, SITE PREPARATION, CAULK, ANCHORS, FLASHING, GUTTERS, DOWNSPOUTS, MASONRY, ARCHITECTURAL OR PE STAMPED DRAWINGS, ELECTRIC WIRING & HOOKUPS, PLUMBING & DUCTING, INTERIOR STAINING OR FINISHING OF WOOD BEAM/ TRIM, FINAL CLEANING/WASHING, AND ANY OTHER ACCESSORIES/SERVICES NOT SHOWN IN QUOTE. PRICES SUBJECT TO CHANGE WITHOUT NOTICE. CHECK LOCAL BUILDING CODES PRIOR TO ORDERING. QUOTE NOT TO BE COMBINED WITH ANY OTHER OFFERS. NOT RESPONSIBLE FOR TYPOGRAPHICAL MISTAKES OR ERRORS";
+
+    const noteFontSize = 6.0;
+    const noteLineH = 7.8;
+    const wrappedNotes = wrapText(defaultNotes, notesW - 16, noteFontSize, false);
     const sumBoxH = summaryRows.length * 16 + 32;
-    const notesBoxH = Math.max(76, sumBoxH);
+    const neededNotesH = 22 + wrappedNotes.length * noteLineH + 6;
+    const maxAvailNotesH = Math.max(76, (H - 50) - curY);
+    const notesBoxH = Math.min(maxAvailNotesH, Math.max(76, sumBoxH, neededNotesH));
 
     fillAndStrokeRect(M, curY, notesW, notesBoxH, 248, 250, 253, 205, 217, 234, 0.8);
     fillRect(M, curY, notesW, 16, 227, 236, 248);
     drawText("PROJECT NOTES & QUOTE TERMS", M + 10, curY + 11.5, 7.8, "F2", 19, 49, 92);
 
-    const defaultNotes = notes && notes.trim()
-      ? notes.trim()
-      : "Pricing includes room structure and selected glazing/accessories per specifications above. Foundation/basewall construction, site preparation, installation, and applicable local taxes or freight are separate unless itemized.";
-    const wrappedNotes = wrapText(defaultNotes, notesW - 18, 7.6, false).slice(0, 5);
-    wrappedNotes.forEach((line, i) => {
-      drawText(line, M + 10, curY + 28 + i * 11, 7.6, "F1", 51, 65, 85);
+    const maxLinesFit = Math.max(1, Math.floor((notesBoxH - 22) / noteLineH));
+    wrappedNotes.slice(0, maxLinesFit).forEach((line, i) => {
+      drawText(line, M + 8, curY + 25 + i * noteLineH, noteFontSize, "F1", 51, 65, 85);
     });
 
     fillAndStrokeRect(totalsX, curY, totalsW, sumBoxH, 248, 250, 253, 205, 217, 234, 0.8);

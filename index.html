@@ -11193,7 +11193,7 @@ window.PDFGenerator = (function () {
     document.getElementById("saved-count-badge").textContent = list.length;
     const container = document.getElementById("saved-quotes-container");
     if (list.length === 0) {
-      container.innerHTML = `<p style="color: var(--text-muted); padding: 12px 0;">No saved quotes yet. Click "Save Quote" in the top bar to save a customer quote for quick recall.</p>`;
+      container.innerHTML = `<p style="color: var(--text-muted); padding: 12px 0;">No saved quotes yet. Quotes you submit are automatically saved privately in this browser so you can compare room options.</p>`;
       return;
     }
 
@@ -11293,7 +11293,7 @@ window.PDFGenerator = (function () {
     });
   }
 
-  function handleSaveQuote() {
+  function handleSaveQuote(silent) {
     const qs = computeQuoteState();
     const list = getSavedQuotes();
     list.unshift({
@@ -11311,8 +11311,11 @@ window.PDFGenerator = (function () {
       grandTotal: qs.pricing.grandTotal,
       savedState: JSON.parse(JSON.stringify(state))
     });
-    localStorage.setItem(SAVED_KEY, JSON.stringify(list.slice(0, 50)));
+    try {
+      localStorage.setItem(SAVED_KEY, JSON.stringify(list.slice(0, 50)));
+    } catch (e) {}
     renderSavedQuotes();
+    if (silent) return;
     showToast(`Saved Quote ${qs.quoteMeta.quoteNumber} (${qs.modelData.frameType} ${qs.modelData.model})`);
   }
 
@@ -11767,6 +11770,7 @@ window.PDFGenerator = (function () {
           return;
         }
         updateSummariesOnly();
+        handleSaveQuote(true);
         const latestQuote = computeQuoteState();
         switchTab("tab-pdf-preview");
         window.scrollTo({ top: 0, behavior: "smooth" });

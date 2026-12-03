@@ -1046,7 +1046,19 @@ select option:disabled {
       <button type="button" class="nav-tab" data-tab="tab-saved">
         <span>3. Saved Quotes (<span id="saved-count-badge">0</span>)</span>
       </button>
+      <button type="button" class="nav-tab" data-tab="tab-admin" id="nav-tab-admin" style="display: none;">
+        <span>4. Admin Dashboard</span>
+      </button>
     </nav>
+
+    <div class="header-actions" style="display: flex; align-items: center; gap: 8px;">
+      <button type="button" class="btn btn-header btn-sm" id="btn-open-admin-login">
+        Admin Login
+      </button>
+      <button type="button" class="btn btn-header btn-sm" id="btn-admin-logout" style="display: none;">
+        Logout Admin
+      </button>
+    </div>
   </header>
 
   <main class="main-container">
@@ -1442,7 +1454,210 @@ select option:disabled {
         </div>
       </div>
     </section>
+
+    <!-- TAB 4: PASSWORD-PROTECTED ADMIN DASHBOARD -->
+    <section id="tab-admin" class="tab-panel">
+      <div class="card">
+        <div class="card-header" style="flex-wrap: wrap;">
+          <h2>Admin Dashboard — Live Pricing Manager &amp; Quote Database</h2>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <a id="admin-open-sheet-link" href="#" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="display: none;">
+              Open Google Sheet
+            </a>
+            <button type="button" class="btn btn-accent btn-sm" id="btn-admin-save-pricing-top">
+              Save Live Pricing to Database
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          <!-- Admin Sub-Tabs -->
+          <div class="pill-group" id="admin-subtabs" style="margin-bottom: 16px; max-width: 680px;">
+            <button type="button" class="pill-btn active" data-admin-pane="admin-pane-quotes">Submitted Quotes Database</button>
+            <button type="button" class="pill-btn" data-admin-pane="admin-pane-pricing">Pricing &amp; Products Manager</button>
+            <button type="button" class="pill-btn" data-admin-pane="admin-pane-csv">Spreadsheet Import / Export</button>
+          </div>
+
+          <!-- PANE 1: SUBMITTED QUOTES DATABASE -->
+          <div id="admin-pane-quotes" class="admin-pane">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+              <input type="text" id="admin-quotes-search" class="form-control" style="max-width: 340px;" placeholder="Search by Name, Email, Zip, Quote #, or Model..." />
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span id="admin-quotes-count-label" style="font-size: 12.5px; color: var(--text-muted); font-weight: 600;">0 submitted quotes</span>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-admin-refresh-quotes">Refresh Quotes</button>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="catalog-table">
+                <thead>
+                  <tr>
+                    <th>Action</th>
+                    <th>Date</th>
+                    <th>Quote #</th>
+                    <th>Customer</th>
+                    <th>Email / Phone</th>
+                    <th>Zip</th>
+                    <th>Room Model &amp; Size</th>
+                    <th>Total Quote</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-quotes-tbody">
+                  <tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 18px;">Click "Refresh Quotes" to load submitted quotes.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- PANE 2: PRICING & PRODUCTS MANAGER -->
+          <div id="admin-pane-pricing" class="admin-pane" style="display: none;">
+            <!-- Bulk % Price Adjustment + Glazing & Tax Rates -->
+            <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; margin-bottom: 18px;">
+              <div style="background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 14px;">
+                <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--primary); margin-bottom: 8px;">Bulk % Price Increase / Adjustment</div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                  <select id="admin-bulk-scope" class="form-control" style="max-width: 200px;">
+                    <option value="all_models">All Models (Sierra &amp; Geneva)</option>
+                    <option value="sierra">Sierra Models Only</option>
+                    <option value="geneva">Geneva Models Only</option>
+                    <option value="accessories">Accessories Only</option>
+                    <option value="everything">Everything (Models + Accessories)</option>
+                  </select>
+                  <input type="number" id="admin-bulk-pct" class="form-control" style="max-width: 110px;" placeholder="% e.g. 5" step="0.5" value="5" />
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-admin-apply-pct">Apply % Change</button>
+                </div>
+                <p style="font-size: 11.5px; color: var(--text-muted); margin-top: 6px;">Enter a positive number (e.g., 5 for +5%) or negative number (e.g., -3 for -3%), then click "Save Live Pricing to Database".</p>
+              </div>
+
+              <div style="background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 14px;">
+                <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--primary); margin-bottom: 8px;">Glazing &amp; SC Sales Tax Rates</div>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
+                  <div class="form-group">
+                    <label for="admin-rate-g70">G70 ($/sq ft)</label>
+                    <input type="number" id="admin-rate-g70" class="form-control" step="0.25" value="13.75" />
+                  </div>
+                  <div class="form-group">
+                    <label for="admin-rate-5527">55/27 ($/sq ft)</label>
+                    <input type="number" id="admin-rate-5527" class="form-control" step="0.25" value="24" />
+                  </div>
+                  <div class="form-group">
+                    <label for="admin-rate-sctax">SC Tax (%)</label>
+                    <input type="number" id="admin-rate-sctax" class="form-control" step="0.25" value="7" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Room Models Pricing Table -->
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+              <h3 style="font-size: 14px; color: var(--primary);">Room Models Pricing (<span id="admin-models-count">0</span>)</h3>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <select id="admin-model-frame-filter" class="form-control" style="max-width: 140px;">
+                  <option value="ALL">All Frames</option>
+                  <option value="Sierra">Sierra</option>
+                  <option value="Geneva">Geneva</option>
+                </select>
+                <input type="text" id="admin-model-search" class="form-control" style="max-width: 220px;" placeholder="Filter model code..." />
+                <button type="button" class="btn btn-outline btn-sm" id="btn-admin-add-model">+ Add Model</button>
+              </div>
+            </div>
+            <div class="table-scroll" style="max-height: 360px; margin-bottom: 20px; border: 1px solid var(--border); border-radius: 6px;">
+              <table class="catalog-table">
+                <thead>
+                  <tr>
+                    <th>Frame</th>
+                    <th>Model</th>
+                    <th>Design / Eave / Wall</th>
+                    <th>3-Bay ($)</th>
+                    <th>Add Bay ($)</th>
+                    <th>Gable ($)</th>
+                    <th>Collar/Clr ($)</th>
+                    <th>Clr Add ($)</th>
+                    <th>Good Roof</th>
+                    <th>Good Wall</th>
+                    <th>Good Gable</th>
+                    <th>Paint 3B</th>
+                    <th>Paint Add</th>
+                    <th>Paint Gbl</th>
+                    <th>Del</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-models-tbody"></tbody>
+              </table>
+            </div>
+
+            <!-- Accessories Pricing Table -->
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+              <h3 style="font-size: 14px; color: var(--primary);">Doors, Windows, Vents &amp; Accessories (<span id="admin-acc-count">0</span>)</h3>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-admin-add-acc">+ Add Accessory</button>
+            </div>
+            <div class="table-scroll" style="max-height: 320px; margin-bottom: 16px; border: 1px solid var(--border); border-radius: 6px;">
+              <table class="catalog-table">
+                <thead>
+                  <tr>
+                    <th>Category</th>
+                    <th>Item Name</th>
+                    <th>Price ($)</th>
+                    <th>Vent Bays (0 if N/A)</th>
+                    <th>Del</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-acc-tbody"></tbody>
+              </table>
+            </div>
+
+            <div style="text-align: right;">
+              <button type="button" class="btn btn-accent" id="btn-admin-save-pricing-bottom">
+                Save Live Pricing to Database
+              </button>
+            </div>
+          </div>
+
+          <!-- PANE 3: SPREADSHEET IMPORT / EXPORT -->
+          <div id="admin-pane-csv" class="admin-pane" style="display: none;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+              <div style="background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 16px;">
+                <h3 style="font-size: 14px; color: var(--primary); margin-bottom: 8px;">1. Export Current Pricing to CSV (Excel)</h3>
+                <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 12px;">Download your current pricing tables as CSV files, edit prices or add/remove rows in Excel, and upload them back on the right.</p>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-export-models-csv">Download Models CSV</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-export-acc-csv">Download Accessories CSV</button>
+                </div>
+              </div>
+
+              <div style="background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 16px;">
+                <h3 style="font-size: 14px; color: var(--primary); margin-bottom: 8px;">2. Upload Updated CSV Spreadsheet</h3>
+                <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 12px;">After uploading, click <strong>"Save Live Pricing to Database"</strong> to publish the new prices to all customers immediately.</p>
+                <div class="form-group" style="margin-bottom: 10px;">
+                  <label for="input-upload-models-csv">Upload Models Pricing CSV</label>
+                  <input type="file" id="input-upload-models-csv" accept=".csv" class="form-control" />
+                </div>
+                <div class="form-group">
+                  <label for="input-upload-acc-csv">Upload Accessories Pricing CSV</label>
+                  <input type="file" id="input-upload-acc-csv" accept=".csv" class="form-control" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <!-- Admin Password Login Modal -->
+  <div id="admin-login-modal" style="display: none; position: fixed; inset: 0; background: rgba(13, 37, 73, 0.55); z-index: 2000; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: #ffffff; border-radius: 10px; max-width: 400px; width: 100%; padding: 22px; box-shadow: 0 12px 32px rgba(0,0,0,0.28); border: 1px solid var(--border);">
+      <h3 style="font-size: 16px; color: var(--primary); margin-bottom: 6px;">Admin Login</h3>
+      <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px;">Enter your private admin password to manage live pricing, upload spreadsheets, and view submitted customer quotes.</p>
+      <div class="form-group" style="margin-bottom: 12px;">
+        <label for="input-admin-password">Admin Password</label>
+        <input type="password" id="input-admin-password" class="form-control" placeholder="Enter admin password" />
+      </div>
+      <div id="admin-login-error" style="display: none; color: var(--danger); font-size: 12px; font-weight: 600; margin-bottom: 10px;"></div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button type="button" class="btn btn-outline btn-sm" id="btn-admin-cancel">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-admin-submit-login">Login</button>
+      </div>
+    </div>
+  </div>
 
   <div id="toast-banner" class="toast-banner" role="status" aria-live="polite"></div>
 
@@ -8931,7 +9146,7 @@ window.PDFGenerator = (function () {
       summaryRows.push({ label: "Estimated Freight / Crating:", value: formatMoney(pricing.freightAmount) });
     }
     if (pricing.taxAmount > 0) {
-      summaryRows.push({ label: `Sales Tax (${pricing.taxRate}%):`, value: formatMoney(pricing.taxAmount) });
+      summaryRows.push({ label: `SC Sales Tax (${pricing.taxRate}%):`, value: formatMoney(pricing.taxAmount) });
     }
 
     const sumBoxH = summaryRows.length * 16 + 32;
@@ -9088,6 +9303,7 @@ window.PDFGenerator = (function () {
     discountVal: 0,
     freight: 0,
     taxRate: 0,
+    scTaxRate: 7,
     notes: ""
   };
 
@@ -9470,12 +9686,6 @@ window.PDFGenerator = (function () {
       discountLabel = "Fixed";
     }
 
-    const afterDiscount = Math.max(0, preDiscountTotal - discountAmount);
-    const freightAmount = Math.max(0, Number(state.freight) || 0);
-    const taxRate = Math.max(0, Number(state.taxRate) || 0);
-    const taxAmount = Math.round(afterDiscount * (taxRate / 100) * 100) / 100;
-    const grandTotal = afterDiscount + freightAmount + taxAmount;
-
     const company = {
       name: document.getElementById("company-name").value.trim(),
       tagline: document.getElementById("company-tagline").value.trim(),
@@ -9491,6 +9701,20 @@ window.PDFGenerator = (function () {
       phone: document.getElementById("cust-phone").value.trim(),
       email: document.getElementById("cust-email").value.trim()
     };
+
+    // Detect South Carolina customer by State ("SC" / "South Carolina") or SC ZIP range (29001-29948)
+    const normState = customer.state.toUpperCase().replace(/\./g, "").trim();
+    const stateIsSC = normState === "SC" || normState === "SOUTH CAROLINA";
+    const zipMatch = customer.zip.match(/\b(\d{5})\b/);
+    const zipNum = zipMatch ? parseInt(zipMatch[1], 10) : 0;
+    const zipIsSC = zipNum >= 29001 && zipNum <= 29948;
+    const isSouthCarolina = stateIsSC || (normState === "" && zipIsSC);
+
+    const afterDiscount = Math.max(0, preDiscountTotal - discountAmount);
+    const freightAmount = Math.max(0, Number(state.freight) || 0);
+    const taxRate = isSouthCarolina ? (Number(state.scTaxRate) || 7) : 0;
+    const taxAmount = Math.round(afterDiscount * (taxRate / 100) * 100) / 100;
+    const grandTotal = afterDiscount + freightAmount + taxAmount;
 
     const quoteMeta = {
       quoteNumber: document.getElementById("quote-number").value.trim(),
@@ -10492,8 +10716,8 @@ window.PDFGenerator = (function () {
             ${
               pricing.taxAmount > 0
                 ? `<tr>
-                    <td><div class="item-main">Estimated Sales Tax (${pricing.taxRate}%)</div></td>
-                    <td>Tax</td>
+                    <td><div class="item-main">South Carolina Sales Tax (${pricing.taxRate}%)</div></td>
+                    <td>SC Sales Tax</td>
                     <td class="num"><strong>${fmtMoney(pricing.taxAmount)}</strong></td>
                   </tr>`
                 : ""
@@ -11388,6 +11612,9 @@ window.PDFGenerator = (function () {
       selectedAccessories.forEach((a) => {
         lines.push(`${a.name} (Qty ${a.qty}): ${fmtMoney(a.total)}`);
       });
+      if (pricing.taxAmount > 0) {
+        lines.push(`South Carolina Sales Tax (${pricing.taxRate}%): ${fmtMoney(pricing.taxAmount)}`);
+      }
       const depAmt = Math.round(pricing.grandTotal * 0.35 * 100) / 100;
       const remAmt = Math.round((pricing.grandTotal - depAmt) * 100) / 100;
       lines.push(``);
@@ -11439,14 +11666,44 @@ window.PDFGenerator = (function () {
         banner.innerHTML = `<span>Sending your quote to Florian Greenhouse (${targetEmail}) and emailing a copy to ${customerEmail}...</span>`;
       }
 
+      const depAmt = Math.round(qs.pricing.grandTotal * 0.35 * 100) / 100;
+      const gSides = [];
+      if (qs.gableLeft) gSides.push("Left");
+      if (qs.gableRight) gSides.push("Right");
+      const gSummaryText = qs.gables > 0 ? `${qs.gables} (${gSides.join(" & ")})` : "0";
+      const glazingSummaryText = (qs.glazingLines || []).map((g) => g.title).join("; ");
+      const snapshotObj = {
+        customer: qs.customer,
+        quoteMeta: qs.quoteMeta,
+        savedState: JSON.parse(JSON.stringify(state))
+      };
+
       const payload = {
+        action: "submit_quote",
         customerName: qs.customer.name || "",
         customerEmail: customerEmail,
         customerZip: qs.customer.zip || "",
         modelSummary: modelSummary,
         subject: subject,
         bodyText: bodyText,
-        customerCopyText: customerCopyText
+        customerCopyText: customerCopyText,
+        quoteRecord: {
+          quoteNumber: qs.quoteMeta.quoteNumber || "",
+          quoteDate: qs.quoteMeta.date || "",
+          customerPhone: qs.customer.phone || "",
+          customerAddress: [qs.customer.address, qs.customer.city, qs.customer.state, qs.customer.zip].filter(Boolean).join(", "),
+          frameType: qs.modelData.frameType,
+          model: qs.modelData.model,
+          bayLengthText: qs.bayLengthText,
+          gablesText: gSummaryText,
+          finishLabel: qs.finishLabel || "",
+          glazingSummary: glazingSummaryText,
+          subtotal: Math.round((qs.pricing.grandTotal - qs.pricing.taxAmount) * 100) / 100,
+          taxAmount: qs.pricing.taxAmount,
+          grandTotal: qs.pricing.grandTotal,
+          depositAmount: depAmt,
+          snapshotJson: JSON.stringify(snapshotObj)
+        }
       };
 
       // Use text/plain to avoid CORS preflight with Google Apps Script Web Apps
@@ -11564,6 +11821,635 @@ window.PDFGenerator = (function () {
 
     const jsWarning = document.getElementById("js-blocked-warning");
     if (jsWarning) jsWarning.style.display = "none";
+
+
+    // =========================================================================
+    // ADMIN DASHBOARD: PASSWORD-PROTECTED PRICING MANAGER, CSV & QUOTE DATABASE
+    // =========================================================================
+    let adminPassword = "";
+    let adminQuotesCache = [];
+
+    function callBackendPost(bodyObj) {
+      return fetch(GOOGLE_SCRIPT_URL, {
+        method: "POST",
+        redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(bodyObj)
+      })
+        .then((res) => res.text())
+        .then((txt) => {
+          let parsed = null;
+          try {
+            parsed = JSON.parse(txt);
+          } catch (e) {
+            throw new Error("Backend did not return valid JSON. Verify Google Apps Script is deployed as Who has access: Anyone.");
+          }
+          if (!parsed || parsed.ok !== true) {
+            throw new Error((parsed && parsed.message) || "Request failed.");
+          }
+          return parsed;
+        });
+    }
+
+    function applyLiveSettingsToData(settings) {
+      if (!settings) return;
+      const g70 = DATA.glazingUpgrades.find((g) => g.id === "g70");
+      const best = DATA.glazingUpgrades.find((g) => g.id === "55_27");
+      if (g70 && Number(settings.g70Rate) > 0) g70.ratePerSqFt = Number(settings.g70Rate);
+      if (best && Number(settings.best5527Rate) > 0) best.ratePerSqFt = Number(settings.best5527Rate);
+      if (Number(settings.scTaxRate) >= 0 && settings.scTaxRate !== undefined) {
+        state.scTaxRate = Number(settings.scTaxRate);
+      }
+    }
+
+    // Automatically fetch live pricing from private Google Sheet on startup
+    function loadLivePricingFromBackend() {
+      if (!GOOGLE_SCRIPT_URL) return;
+      fetch(`${GOOGLE_SCRIPT_URL}?action=get_pricing`, { method: "GET", redirect: "follow" })
+        .then((res) => res.text())
+        .then((txt) => {
+          const parsed = JSON.parse(txt);
+          if (parsed && parsed.ok && parsed.initialized) {
+            if (Array.isArray(parsed.models) && parsed.models.length > 0) {
+              DATA.models = parsed.models;
+            }
+            if (Array.isArray(parsed.accessories) && parsed.accessories.length > 0) {
+              DATA.accessories = parsed.accessories;
+            }
+            applyLiveSettingsToData(parsed.settings);
+            updateUI();
+            renderAccessoriesSection();
+          }
+        })
+        .catch(() => {
+          // Silently fall back to embedded default pricing when offline
+        });
+    }
+
+    // CSV Parser & Exporter
+    function parseCSVText(text) {
+      const rows = [];
+      let row = [];
+      let field = "";
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ",") {
+            row.push(field);
+            field = "";
+          } else if (ch === "\r" && next === "\n") {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = "";
+            i++;
+          } else if (ch === "\n" || ch === "\r") {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = "";
+          } else {
+            field += ch;
+          }
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function downloadCSV(filename, headers, objList) {
+      const esc = (v) => {
+        const str = v === undefined || v === null ? "" : String(v);
+        if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+          return '"' + str.replace(/"/g, '""') + '"';
+        }
+        return str;
+      };
+      const lines = [headers.join(",")];
+      objList.forEach((o) => {
+        lines.push(headers.map((h) => esc(o[h])).join(","));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+    }
+
+    function renderAdminQuotesTable() {
+      const tbody = document.getElementById("admin-quotes-tbody");
+      const qSearch = (document.getElementById("admin-quotes-search").value || "").trim().toLowerCase();
+      const filtered = adminQuotesCache.filter((q) => {
+        if (!qSearch) return true;
+        const hay = `${q.Quote_Number} ${q.Customer_Name} ${q.Customer_Email} ${q.Customer_Zip} ${q.Model} ${q.Frame_Type}`.toLowerCase();
+        return hay.includes(qSearch);
+      });
+      document.getElementById("admin-quotes-count-label").textContent = `${filtered.length} submitted quote${filtered.length === 1 ? "" : "s"}`;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 18px;">No matching submitted quotes found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((q, idx) => {
+          const dt = q.Quote_Date || (q.Timestamp ? String(q.Timestamp).slice(0, 10) : "—");
+          return `
+            <tr>
+              <td><button type="button" class="btn btn-primary btn-sm" data-admin-load-quote="${idx}">Load Quote &amp; PDF</button></td>
+              <td>${dt}</td>
+              <td><strong>${q.Quote_Number || "—"}</strong></td>
+              <td><strong>${q.Customer_Name || "—"}</strong></td>
+              <td>${q.Customer_Email || "—"}${q.Customer_Phone ? "<br><span style=\"font-size:11px;color:var(--text-muted);\">" + q.Customer_Phone + "</span>" : ""}</td>
+              <td>${q.Customer_Zip || "—"}</td>
+              <td><strong>${q.Frame_Type || ""} ${q.Model || ""}</strong><br><span style="font-size:11px;color:var(--text-muted);">${q.Bays_Length || ""} • ${q.Finish || ""}</span></td>
+              <td><strong style="color: var(--primary);">${fmtMoney(Number(q.Total_Quote) || 0)}</strong></td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      tbody.querySelectorAll("[data-admin-load-quote]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          const i = Number(e.currentTarget.getAttribute("data-admin-load-quote"));
+          const rec = filtered[i];
+          if (!rec) return;
+          if (rec.Snapshot_JSON) {
+            try {
+              const snap = JSON.parse(rec.Snapshot_JSON);
+              if (snap.savedState) {
+                Object.assign(state, snap.savedState);
+                state.accessoryQtys = snap.savedState.accessoryQtys || {};
+              }
+              if (snap.customer) {
+                document.getElementById("cust-name").value = snap.customer.name || "";
+                document.getElementById("cust-address").value = snap.customer.address || "";
+                document.getElementById("cust-city").value = snap.customer.city || "";
+                document.getElementById("cust-state").value = snap.customer.state || "";
+                document.getElementById("cust-zip").value = snap.customer.zip || "";
+                document.getElementById("cust-phone").value = snap.customer.phone || "";
+                document.getElementById("cust-email").value = snap.customer.email || "";
+              }
+              if (snap.quoteMeta) {
+                document.getElementById("quote-number").value = snap.quoteMeta.quoteNumber || "";
+                document.getElementById("quote-date").value = snap.quoteMeta.date || "";
+              }
+              syncPillGroup("pill-frame-type", state.frameType);
+              syncPillGroup("pill-frame-design", state.frameDesign);
+              syncPillGroup("pill-pitch", state.pitch);
+              syncPillGroup("pill-eave-filter", state.eaveFilter);
+              syncPillGroup("pill-wall-filter", state.wallFilter);
+              document.getElementById("chk-gable-left").checked = !!state.gableLeft;
+              document.getElementById("chk-gable-right").checked = !!state.gableRight;
+              updateSubmitButtonState();
+              updateUI();
+              switchTab("tab-pdf-preview");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+              showToast(`Loaded Quote ${rec.Quote_Number || ""} for ${rec.Customer_Name || ""}`);
+              return;
+            } catch (err) {}
+          }
+          showToast("Quote record loaded (no full snapshot attached).");
+        });
+      });
+    }
+
+    function fetchAdminQuotes() {
+      if (!adminPassword) return;
+      const tbody = document.getElementById("admin-quotes-tbody");
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 18px;">Loading submitted quotes from Google Sheets...</td></tr>`;
+      callBackendPost({ action: "admin_get_quotes", password: adminPassword })
+        .then((res) => {
+          adminQuotesCache = res.quotes || [];
+          if (res.sheetUrl) {
+            const link = document.getElementById("admin-open-sheet-link");
+            link.href = res.sheetUrl;
+            link.style.display = "inline-flex";
+          }
+          renderAdminQuotesTable();
+        })
+        .catch((err) => {
+          tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--danger); padding: 18px;">${err.message}</td></tr>`;
+        });
+    }
+
+    function renderAdminPricingTables() {
+      const g70 = DATA.glazingUpgrades.find((g) => g.id === "g70");
+      const best = DATA.glazingUpgrades.find((g) => g.id === "55_27");
+      document.getElementById("admin-rate-g70").value = g70 ? g70.ratePerSqFt : 13.75;
+      document.getElementById("admin-rate-5527").value = best ? best.ratePerSqFt : 24;
+      document.getElementById("admin-rate-sctax").value = state.scTaxRate;
+
+      const fFilter = document.getElementById("admin-model-frame-filter").value;
+      const mSearch = (document.getElementById("admin-model-search").value || "").trim().toLowerCase();
+      document.getElementById("admin-models-count").textContent = DATA.models.length;
+
+      const mRows = [];
+      DATA.models.forEach((m, idx) => {
+        if (fFilter !== "ALL" && m.frameType !== fFilter) return;
+        if (mSearch && !`${m.frameType} ${m.model} ${m.frameDesign}`.toLowerCase().includes(mSearch)) return;
+        const numInput = (field) =>
+          `<input type="number" step="any" data-m-idx="${idx}" data-m-field="${field}" value="${Number(m[field]) || 0}" style="width: 72px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px;" />`;
+        mRows.push(`
+          <tr>
+            <td><strong>${m.frameType}</strong></td>
+            <td><strong>${m.model}</strong></td>
+            <td style="font-size: 11px; color: var(--text-muted);">${m.frameDesign} • ${m.eaveType} • ${m.wallType}</td>
+            <td>${numInput("threeBayPrice")}</td>
+            <td>${numInput("addBayPrice")}</td>
+            <td>${numInput("gableEndPrice")}</td>
+            <td>${numInput("clearspanOrCollarTie")}</td>
+            <td>${numInput("clearspanAddBay")}</td>
+            <td>${numInput("goodRoof")}</td>
+            <td>${numInput("goodWall")}</td>
+            <td>${numInput("goodGable")}</td>
+            <td>${numInput("paint3Bay")}</td>
+            <td>${numInput("paintAddBay")}</td>
+            <td>${numInput("paintGable")}</td>
+            <td><button type="button" class="btn-icon-remove" data-m-del="${idx}" title="Delete model">×</button></td>
+          </tr>
+        `);
+      });
+      const mTbody = document.getElementById("admin-models-tbody");
+      mTbody.innerHTML = mRows.join("");
+
+      mTbody.querySelectorAll("[data-m-field]").forEach((inp) => {
+        inp.addEventListener("change", (e) => {
+          const idx = Number(e.target.getAttribute("data-m-idx"));
+          const field = e.target.getAttribute("data-m-field");
+          if (DATA.models[idx]) {
+            DATA.models[idx][field] = Number(e.target.value) || 0;
+            updateSummariesOnly();
+          }
+        });
+      });
+      mTbody.querySelectorAll("[data-m-del]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          const idx = Number(e.currentTarget.getAttribute("data-m-del"));
+          if (DATA.models[idx] && confirm(`Delete model ${DATA.models[idx].frameType} ${DATA.models[idx].model}?`)) {
+            DATA.models.splice(idx, 1);
+            renderAdminPricingTables();
+            updateUI();
+          }
+        });
+      });
+
+      // Accessories Table
+      document.getElementById("admin-acc-count").textContent = DATA.accessories.length;
+      const aTbody = document.getElementById("admin-acc-tbody");
+      aTbody.innerHTML = DATA.accessories
+        .map(
+          (a, idx) => `
+          <tr>
+            <td>
+              <select data-a-idx="${idx}" data-a-field="category" style="padding: 4px 6px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px;">
+                <option value="Doors & Windows" ${a.category === "Doors & Windows" ? "selected" : ""}>Doors &amp; Windows</option>
+                <option value="Motorized Ridge Vents" ${a.category === "Motorized Ridge Vents" ? "selected" : ""}>Motorized Ridge Vents</option>
+                <option value="Motorized Side Vents" ${a.category === "Motorized Side Vents" ? "selected" : ""}>Motorized Side Vents</option>
+                <option value="Fans, Benches & Watering" ${a.category === "Fans, Benches & Watering" ? "selected" : ""}>Fans, Benches &amp; Watering</option>
+              </select>
+            </td>
+            <td><input type="text" data-a-idx="${idx}" data-a-field="name" value="${String(a.name || "").replace(/"/g, "&quot;")}" style="width: 300px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px;" /></td>
+            <td><input type="number" step="any" data-a-idx="${idx}" data-a-field="price" value="${Number(a.price) || 0}" style="width: 90px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px;" /></td>
+            <td><input type="number" step="1" min="0" data-a-idx="${idx}" data-a-field="bays" value="${Number(a.bays) || 0}" style="width: 70px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px;" /></td>
+            <td><button type="button" class="btn-icon-remove" data-a-del="${idx}" title="Delete accessory">×</button></td>
+          </tr>
+        `
+        )
+        .join("");
+
+      aTbody.querySelectorAll("[data-a-field]").forEach((inp) => {
+        inp.addEventListener("change", (e) => {
+          const idx = Number(e.target.getAttribute("data-a-idx"));
+          const field = e.target.getAttribute("data-a-field");
+          if (DATA.accessories[idx]) {
+            DATA.accessories[idx][field] =
+              field === "price" || field === "bays" ? Number(e.target.value) || 0 : e.target.value;
+            renderAccessoriesSection();
+            updateSummariesOnly();
+          }
+        });
+      });
+      aTbody.querySelectorAll("[data-a-del]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          const idx = Number(e.currentTarget.getAttribute("data-a-del"));
+          if (DATA.accessories[idx] && confirm(`Delete accessory "${DATA.accessories[idx].name}"?`)) {
+            DATA.accessories.splice(idx, 1);
+            renderAdminPricingTables();
+            renderAccessoriesSection();
+            updateSummariesOnly();
+          }
+        });
+      });
+    }
+
+    function saveLivePricingToDatabase() {
+      if (!adminPassword) {
+        showToast("Please log in as Admin first.");
+        return;
+      }
+      const settings = {
+        g70Rate: Number(document.getElementById("admin-rate-g70").value) || 13.75,
+        best5527Rate: Number(document.getElementById("admin-rate-5527").value) || 24.0,
+        scTaxRate: Number(document.getElementById("admin-rate-sctax").value) || 7
+      };
+      applyLiveSettingsToData(settings);
+      showToast("Saving live pricing to Google Sheets...");
+      callBackendPost({
+        action: "admin_save_pricing",
+        password: adminPassword,
+        models: DATA.models,
+        accessories: DATA.accessories,
+        settings: settings
+      })
+        .then((res) => {
+          if (res.sheetUrl) {
+            const link = document.getElementById("admin-open-sheet-link");
+            link.href = res.sheetUrl;
+            link.style.display = "inline-flex";
+          }
+          updateUI();
+          renderAccessoriesSection();
+          showToast("✓ Live pricing saved to Google Sheets!");
+        })
+        .catch((err) => {
+          showToast("Save error: " + err.message);
+        });
+    }
+
+    // Bind Admin Login Modal & Controls
+    const adminModal = document.getElementById("admin-login-modal");
+    const adminPassInput = document.getElementById("input-admin-password");
+    const adminErrEl = document.getElementById("admin-login-error");
+
+    document.getElementById("btn-open-admin-login").addEventListener("click", () => {
+      adminErrEl.style.display = "none";
+      adminPassInput.value = "";
+      adminModal.style.display = "flex";
+      setTimeout(() => adminPassInput.focus(), 50);
+    });
+    document.getElementById("btn-admin-cancel").addEventListener("click", () => {
+      adminModal.style.display = "none";
+    });
+
+    function attemptAdminLogin() {
+      const pw = adminPassInput.value || "";
+      if (!pw) {
+        adminErrEl.textContent = "Please enter the admin password.";
+        adminErrEl.style.display = "block";
+        return;
+      }
+      adminErrEl.style.display = "none";
+      const btn = document.getElementById("btn-admin-submit-login");
+      btn.disabled = true;
+      btn.textContent = "Verifying...";
+      callBackendPost({ action: "admin_verify", password: pw })
+        .then((res) => {
+          adminPassword = pw;
+          adminModal.style.display = "none";
+          document.getElementById("nav-tab-admin").style.display = "flex";
+          document.getElementById("btn-open-admin-login").style.display = "none";
+          document.getElementById("btn-admin-logout").style.display = "inline-flex";
+          if (res.sheetUrl) {
+            const link = document.getElementById("admin-open-sheet-link");
+            link.href = res.sheetUrl;
+            link.style.display = "inline-flex";
+          }
+          switchTab("tab-admin");
+          renderAdminPricingTables();
+          fetchAdminQuotes();
+          showToast("Admin login successful");
+        })
+        .catch((err) => {
+          adminErrEl.textContent = err.message || "Invalid password.";
+          adminErrEl.style.display = "block";
+        })
+        .finally(() => {
+          btn.disabled = false;
+          btn.textContent = "Login";
+        });
+    }
+
+    document.getElementById("btn-admin-submit-login").addEventListener("click", attemptAdminLogin);
+    adminPassInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") attemptAdminLogin();
+    });
+
+    document.getElementById("btn-admin-logout").addEventListener("click", () => {
+      adminPassword = "";
+      adminQuotesCache = [];
+      document.getElementById("nav-tab-admin").style.display = "none";
+      document.getElementById("btn-open-admin-login").style.display = "inline-flex";
+      document.getElementById("btn-admin-logout").style.display = "none";
+      switchTab("tab-configurator");
+      showToast("Logged out of Admin Dashboard");
+    });
+
+    // Admin Sub-Tabs
+    document.querySelectorAll("[data-admin-pane]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const paneId = btn.getAttribute("data-admin-pane");
+        document.querySelectorAll("[data-admin-pane]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".admin-pane").forEach((p) => (p.style.display = "none"));
+        document.getElementById(paneId).style.display = "block";
+      });
+    });
+
+    document.getElementById("btn-admin-refresh-quotes").addEventListener("click", fetchAdminQuotes);
+    document.getElementById("admin-quotes-search").addEventListener("input", renderAdminQuotesTable);
+    document.getElementById("admin-model-frame-filter").addEventListener("change", renderAdminPricingTables);
+    document.getElementById("admin-model-search").addEventListener("input", renderAdminPricingTables);
+    document.getElementById("btn-admin-save-pricing-top").addEventListener("click", saveLivePricingToDatabase);
+    document.getElementById("btn-admin-save-pricing-bottom").addEventListener("click", saveLivePricingToDatabase);
+
+    // Bulk % Adjustment
+    document.getElementById("btn-admin-apply-pct").addEventListener("click", () => {
+      const pct = Number(document.getElementById("admin-bulk-pct").value);
+      const scope = document.getElementById("admin-bulk-scope").value;
+      if (isNaN(pct) || pct === 0) {
+        showToast("Enter a non-zero percentage (e.g. 5 or -5).");
+        return;
+      }
+      const mult = 1 + pct / 100;
+      const round2 = (n) => Math.round((Number(n) || 0) * mult * 100) / 100;
+      const round0 = (n) => Math.round((Number(n) || 0) * mult);
+
+      if (scope === "all_models" || scope === "sierra" || scope === "geneva" || scope === "everything") {
+        DATA.models.forEach((m) => {
+          if (scope === "sierra" && m.frameType !== "Sierra") return;
+          if (scope === "geneva" && m.frameType !== "Geneva") return;
+          m.threeBayPrice = round0(m.threeBayPrice);
+          m.addBayPrice = round0(m.addBayPrice);
+          m.gableEndPrice = round0(m.gableEndPrice);
+          m.clearspanOrCollarTie = round0(m.clearspanOrCollarTie);
+          m.clearspanAddBay = round0(m.clearspanAddBay);
+          m.goodRoof = round2(m.goodRoof);
+          m.goodWall = round2(m.goodWall);
+          m.goodGable = round2(m.goodGable);
+          m.paint3Bay = round2(m.paint3Bay);
+          m.paintAddBay = round2(m.paintAddBay);
+          m.paintGable = round2(m.paintGable);
+        });
+      }
+      if (scope === "accessories" || scope === "everything") {
+        DATA.accessories.forEach((a) => {
+          a.price = round0(a.price);
+        });
+      }
+      renderAdminPricingTables();
+      renderAccessoriesSection();
+      updateSummariesOnly();
+      showToast(`Applied ${pct > 0 ? "+" : ""}${pct}% adjustment. Click "Save Live Pricing to Database" to publish.`);
+    });
+
+    // Add New Model / Accessory
+    document.getElementById("btn-admin-add-model").addEventListener("click", () => {
+      const ft = prompt("Frame Type (Sierra or Geneva):", "Geneva");
+      if (!ft) return;
+      const mc = prompt("New Model Code (e.g. BWS-CG20):", "");
+      if (!mc) return;
+      const base = DATA.models.find((m) => m.frameType.toLowerCase() === ft.toLowerCase()) || DATA.models[0];
+      const clone = JSON.parse(JSON.stringify(base));
+      clone.frameType = ft.toLowerCase() === "sierra" ? "Sierra" : "Geneva";
+      clone.model = mc.trim();
+      DATA.models.unshift(clone);
+      renderAdminPricingTables();
+      updateUI();
+      showToast(`Added ${clone.frameType} ${clone.model}. Edit its prices and click Save Live Pricing.`);
+    });
+
+    document.getElementById("btn-admin-add-acc").addEventListener("click", () => {
+      const name = prompt("New Accessory Name:", "");
+      if (!name) return;
+      const price = Number(prompt("Price ($):", "0")) || 0;
+      DATA.accessories.push({
+        id: "acc_" + Date.now(),
+        category: "Doors & Windows",
+        name: name.trim(),
+        price: price,
+        bays: 0
+      });
+      renderAdminPricingTables();
+      renderAccessoriesSection();
+      updateSummariesOnly();
+      showToast(`Added "${name.trim()}". Click Save Live Pricing to publish.`);
+    });
+
+    // CSV Export & Upload
+    const MODEL_CSV_HEADERS = [
+      "frameType", "model", "frameDesign", "eaveType", "wallType", "pitch",
+      "projection", "frontWallHeight", "ridgeHeight", "fwRoofGlassCount",
+      "gableGlassCount", "gableReturns", "roofSqFt", "wallSqFt", "gableSqFt",
+      "threeBayPrice", "addBayPrice", "gableEndPrice", "clearspanOrCollarTie",
+      "clearspanAddBay", "goodRoof", "goodWall", "goodGable",
+      "paint3Bay", "paintAddBay", "paintGable", "series", "seriesLabel"
+    ];
+    const ACC_CSV_HEADERS = ["id", "category", "name", "price", "bays"];
+
+    document.getElementById("btn-export-models-csv").addEventListener("click", () => {
+      downloadCSV("Florian_Models_Pricing.csv", MODEL_CSV_HEADERS, DATA.models);
+    });
+    document.getElementById("btn-export-acc-csv").addEventListener("click", () => {
+      downloadCSV("Florian_Accessories_Pricing.csv", ACC_CSV_HEADERS, DATA.accessories);
+    });
+
+    document.getElementById("input-upload-models-csv").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const rows = parseCSVText(ev.target.result || "");
+        if (rows.length < 2) {
+          showToast("CSV file appears empty.");
+          return;
+        }
+        const headers = rows[0].map((h) => h.trim());
+        const numKeys = new Set([
+          "fwRoofGlassCount", "gableGlassCount", "gableReturns", "roofSqFt", "wallSqFt", "gableSqFt",
+          "threeBayPrice", "addBayPrice", "gableEndPrice", "clearspanOrCollarTie", "clearspanAddBay",
+          "goodRoof", "goodWall", "goodGable", "paint3Bay", "paintAddBay", "paintGable"
+        ]);
+        const imported = [];
+        for (let r = 1; r < rows.length; r++) {
+          if (rows[r].join("").trim() === "") continue;
+          const obj = {};
+          headers.forEach((h, i) => {
+            const val = rows[r][i] !== undefined ? rows[r][i].trim() : "";
+            obj[h] = numKeys.has(h) ? (Number(val.replace(/[$,]/g, "")) || 0) : val;
+          });
+          if (obj.frameType && obj.model) imported.push(obj);
+        }
+        if (imported.length === 0) {
+          showToast("No valid models found in CSV. Use the Export Models CSV format.");
+          return;
+        }
+        DATA.models = imported;
+        renderAdminPricingTables();
+        updateUI();
+        showToast(`Loaded ${imported.length} models from CSV. Click "Save Live Pricing to Database" to publish!`);
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("input-upload-acc-csv").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const rows = parseCSVText(ev.target.result || "");
+        if (rows.length < 2) {
+          showToast("CSV file appears empty.");
+          return;
+        }
+        const headers = rows[0].map((h) => h.trim());
+        const imported = [];
+        for (let r = 1; r < rows.length; r++) {
+          if (rows[r].join("").trim() === "") continue;
+          const obj = {};
+          headers.forEach((h, i) => {
+            const val = rows[r][i] !== undefined ? rows[r][i].trim() : "";
+            obj[h] = h === "price" || h === "bays" ? (Number(val.replace(/[$,]/g, "")) || 0) : val;
+          });
+          if (obj.name) {
+            if (!obj.id) obj.id = "acc_" + r + "_" + Date.now();
+            imported.push(obj);
+          }
+        }
+        if (imported.length === 0) {
+          showToast("No valid accessories found in CSV.");
+          return;
+        }
+        DATA.accessories = imported;
+        renderAdminPricingTables();
+        renderAccessoriesSection();
+        updateSummariesOnly();
+        showToast(`Loaded ${imported.length} accessories from CSV. Click "Save Live Pricing to Database" to publish!`);
+      };
+      reader.readAsText(file);
+    });
+
+    loadLivePricingFromBackend();
 
     updateUI();
     updateSubmitButtonState();

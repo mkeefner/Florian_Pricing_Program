@@ -1310,8 +1310,8 @@ select option:disabled {
                     <select id="select-ridge-vent" class="form-control"></select>
                   </div>
                   <div class="form-group col-4">
-                    <label for="input-ridge-vent-qty">Ridge Vent Qty</label>
-                    <input type="number" id="input-ridge-vent-qty" class="form-control" value="1" min="1" max="10" />
+                    <label for="input-ridge-vent-qty">Ridge Vent Qty (<span id="lbl-ridge-vent-max">Max 1</span>)</label>
+                    <input type="number" id="input-ridge-vent-qty" class="form-control" value="1" min="1" max="1" />
                   </div>
 
                   <div class="form-group col-8" style="margin-top: 4px;">
@@ -1319,8 +1319,8 @@ select option:disabled {
                     <select id="select-side-vent" class="form-control"></select>
                   </div>
                   <div class="form-group col-4" style="margin-top: 4px;">
-                    <label for="input-side-vent-qty">Side Vent Qty</label>
-                    <input type="number" id="input-side-vent-qty" class="form-control" value="1" min="1" max="10" />
+                    <label for="input-side-vent-qty">Side Vent Qty (<span id="lbl-side-vent-max">Max 1</span>)</label>
+                    <input type="number" id="input-side-vent-qty" class="form-control" value="1" min="1" max="1" />
                   </div>
                 </div>
               </div>
@@ -1374,7 +1374,7 @@ select option:disabled {
                 <div class="stat-sub" id="stat-eave-type">Curved Eave</div>
               </div>
               <div class="spec-stat">
-                <div class="stat-label">Ridge Height</div>
+                <div class="stat-label" id="lbl-ridge-height">Ridge Height</div>
                 <div class="stat-val" id="stat-ridge-height">5' - 4 7/8"</div>
                 <div class="stat-sub" id="stat-pitch">Standard Pitch</div>
               </div>
@@ -8849,7 +8849,7 @@ window.PDFGenerator = (function () {
       ["Frame Style", modelData.frameDesign, "Eave Profile", modelData.eaveType],
       ["Wall Style", modelData.wallType, "Gable Returns", `${modelData.gableReturns} per gable`],
       ["Projection (Width)", modelData.projection, "Room Length", bayLengthText],
-      ["Front Wall Height", modelData.frontWallHeight, "Ridge Height", modelData.ridgeHeight],
+      ["Front Wall Height", modelData.frontWallHeight, modelData.frameDesign === "Evenspan" ? "Ridge / Peak Ht" : "Ridge Height", modelData.ridgeHeight],
       ["FW & Roof Glass", `${specs.totalFwRoofGlass} pcs`, "Gable Glass", `${specs.totalGableGlass} pcs`],
       ["Roof Area (Sq Ft)", `${specs.totalRoofSqFt} sq ft`, "Wall Area (Sq Ft)", `${specs.totalWallSqFt} sq ft`],
       ["Gable Area (Sq Ft)", `${specs.totalGableSqFt} sq ft`, "Total Glazing Area", `${specs.totalGlazingSqFt} sq ft`]
@@ -9634,7 +9634,9 @@ window.PDFGenerator = (function () {
         rv = DATA.accessories.find((a) => a.id === state.ridgeVentId);
       }
       if (rv) {
-        const qty = Math.max(1, Number(state.ridgeVentQty) || 1);
+        const maxVentQty = modelData.frameDesign === "Evenspan" ? 2 : 1;
+        state.ridgeVentQty = Math.min(maxVentQty, Math.max(1, Number(state.ridgeVentQty) || 1));
+        const qty = state.ridgeVentQty;
         const lineTotal = Math.round(qty * rv.price * 100) / 100;
         accessoriesTotal += lineTotal;
         selectedAccessories.push({
@@ -9656,7 +9658,9 @@ window.PDFGenerator = (function () {
         sv = DATA.accessories.find((a) => a.id === state.sideVentId);
       }
       if (sv) {
-        const qty = Math.max(1, Number(state.sideVentQty) || 1);
+        const maxVentQty = modelData.frameDesign === "Evenspan" ? 2 : 1;
+        state.sideVentQty = Math.min(maxVentQty, Math.max(1, Number(state.sideVentQty) || 1));
+        const qty = state.sideVentQty;
         const lineTotal = Math.round(qty * sv.price * 100) / 100;
         accessoriesTotal += lineTotal;
         selectedAccessories.push({
@@ -10421,8 +10425,21 @@ window.PDFGenerator = (function () {
         )
         .join("");
 
-    document.getElementById("input-ridge-vent-qty").value = state.ridgeVentQty;
-    document.getElementById("input-side-vent-qty").value = state.sideVentQty;
+    const maxVentQty = state.frameDesign === "Evenspan" ? 2 : 1;
+    state.ridgeVentQty = Math.min(maxVentQty, Math.max(1, Number(state.ridgeVentQty) || 1));
+    state.sideVentQty = Math.min(maxVentQty, Math.max(1, Number(state.sideVentQty) || 1));
+
+    const rvQtyEl = document.getElementById("input-ridge-vent-qty");
+    const svQtyEl = document.getElementById("input-side-vent-qty");
+    rvQtyEl.max = String(maxVentQty);
+    svQtyEl.max = String(maxVentQty);
+    rvQtyEl.value = state.ridgeVentQty;
+    svQtyEl.value = state.sideVentQty;
+
+    const rvMaxLbl = document.getElementById("lbl-ridge-vent-max");
+    const svMaxLbl = document.getElementById("lbl-side-vent-max");
+    if (rvMaxLbl) rvMaxLbl.textContent = `Max ${maxVentQty}`;
+    if (svMaxLbl) svMaxLbl.textContent = `Max ${maxVentQty}`;
   }
 
   function renderCustomItemsList() {
@@ -10661,7 +10678,7 @@ window.PDFGenerator = (function () {
           <div>
             <div class="kv-row"><span>Projection (Width):</span><span>${modelData.projection}</span></div>
             <div class="kv-row"><span>Front Wall Height:</span><span>${modelData.frontWallHeight}</span></div>
-            <div class="kv-row"><span>Ridge Height:</span><span>${modelData.ridgeHeight}</span></div>
+            <div class="kv-row"><span>${modelData.frameDesign === "Evenspan" ? "Ridge Height / Peak Height" : "Ridge Height"}:</span><span>${modelData.ridgeHeight}</span></div>
             <div class="kv-row"><span>FW &amp; Roof Glass:</span><span>${specs.totalFwRoofGlass} pcs</span></div>
             <div class="kv-row"><span>Gable Glass:</span><span>${specs.totalGableGlass} pcs</span></div>
             <div class="kv-row"><span>Roof &amp; Wall Area:</span><span>Roof: ${specs.totalRoofSqFt} sq ft • Wall: ${specs.totalWallSqFt} sq ft</span></div>
@@ -10819,7 +10836,7 @@ window.PDFGenerator = (function () {
           <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--primary); margin-bottom: 4px;">Selected Model Dimensions</div>
           <div style="font-size: 12.5px; color: var(--text-main);"><strong>Projection (Width):</strong> ${modelData.projection}</div>
           <div style="font-size: 12.5px; color: var(--text-main);"><strong>Front Wall Height:</strong> ${modelData.frontWallHeight}</div>
-          <div style="font-size: 12.5px; color: var(--text-main);"><strong>Ridge Height:</strong> ${modelData.ridgeHeight}</div>
+          <div style="font-size: 12.5px; color: var(--text-main);"><strong>${modelData.frameDesign === "Evenspan" ? "Ridge Height / Peak Height" : "Ridge Height"}:</strong> ${modelData.ridgeHeight}</div>
         </div>
         <div style="border-left: 1px solid #dce6f4; padding-left: 12px;">
           <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--primary); margin-bottom: 4px;">Selected Model Style</div>
@@ -10853,6 +10870,8 @@ window.PDFGenerator = (function () {
     document.getElementById("stat-bays-count").textContent = `${bays} Bays`;
     document.getElementById("stat-fw-height").textContent = modelData.frontWallHeight;
     document.getElementById("stat-eave-type").textContent = modelData.eaveType;
+    const ridgeLblEl = document.getElementById("lbl-ridge-height");
+    if (ridgeLblEl) ridgeLblEl.textContent = modelData.frameDesign === "Evenspan" ? "Ridge Height / Peak Height" : "Ridge Height";
     document.getElementById("stat-ridge-height").textContent = modelData.ridgeHeight;
     document.getElementById("stat-pitch").textContent = modelData.pitch;
 
@@ -11475,7 +11494,10 @@ window.PDFGenerator = (function () {
       updateSummariesOnly();
     });
     document.getElementById("input-ridge-vent-qty").addEventListener("input", (e) => {
-      state.ridgeVentQty = Math.max(1, Number(e.target.value) || 1);
+      const maxVentQty = state.frameDesign === "Evenspan" ? 2 : 1;
+      const clamped = Math.min(maxVentQty, Math.max(1, Number(e.target.value) || 1));
+      state.ridgeVentQty = clamped;
+      e.target.value = clamped;
       updateSummariesOnly();
     });
     document.getElementById("select-side-vent").addEventListener("change", (e) => {
@@ -11483,7 +11505,10 @@ window.PDFGenerator = (function () {
       updateSummariesOnly();
     });
     document.getElementById("input-side-vent-qty").addEventListener("input", (e) => {
-      state.sideVentQty = Math.max(1, Number(e.target.value) || 1);
+      const maxVentQty = state.frameDesign === "Evenspan" ? 2 : 1;
+      const clamped = Math.min(maxVentQty, Math.max(1, Number(e.target.value) || 1));
+      state.sideVentQty = clamped;
+      e.target.value = clamped;
       updateSummariesOnly();
     });
 
@@ -11602,7 +11627,7 @@ window.PDFGenerator = (function () {
         `Design / Pitch: ${modelData.frameDesign} | ${modelData.pitch}`,
         `Eave / Wall: ${modelData.eaveType} | ${modelData.wallType}`,
         `Projection: ${modelData.projection} | Length: ${bayLengthText}`,
-        `Front Wall Ht: ${modelData.frontWallHeight} | Ridge Ht: ${modelData.ridgeHeight}`,
+        `Front Wall Ht: ${modelData.frontWallHeight} | ${modelData.frameDesign === "Evenspan" ? "Ridge Height / Peak Height" : "Ridge Height"}: ${modelData.ridgeHeight}`,
         `Gable Ends: ${gableText}`,
         `Frame Finish: ${finishLabel}`,
         ``,

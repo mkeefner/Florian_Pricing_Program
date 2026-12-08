@@ -1253,7 +1253,7 @@ select option:disabled {
             <div class="card-header">
               <h2><span class="step-badge">3</span> Glazing</h2>
               <span style="font-size: 11.5px; color: var(--text-muted); font-weight: 600;">
-                Geneva: Good / Better "G70" / Best "55/27" (Roof) • Sierra: Better "G70" / Best "55/27" (Roof)
+                Geneva: Clear Insulated / Low-E "G70" / Super Low-E "55/27" (Roof) • Sierra: Low-E "G70" / Super Low-E "55/27" (Roof)
               </span>
             </div>
             <div class="card-body">
@@ -1531,11 +1531,11 @@ select option:disabled {
                 <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--primary); margin-bottom: 8px;">Glazing &amp; SC Sales Tax Rates</div>
                 <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
                   <div class="form-group">
-                    <label for="admin-rate-g70">G70 ($/sq ft)</label>
+                    <label for="admin-rate-g70">Low-E G70 ($/sq ft)</label>
                     <input type="number" id="admin-rate-g70" class="form-control" step="0.25" value="13.75" />
                   </div>
                   <div class="form-group">
-                    <label for="admin-rate-5527">55/27 ($/sq ft)</label>
+                    <label for="admin-rate-5527">Super Low-E 55/27 ($/sq ft)</label>
                     <input type="number" id="admin-rate-5527" class="form-control" step="0.25" value="24" />
                   </div>
                   <div class="form-group">
@@ -1571,9 +1571,9 @@ select option:disabled {
                     <th>Gable ($)</th>
                     <th>Collar/Clr ($)</th>
                     <th>Clr Add ($)</th>
-                    <th>Good Roof</th>
-                    <th>Good Wall</th>
-                    <th>Good Gable</th>
+                    <th>Clr Ins Roof</th>
+                    <th>Clr Ins Wall</th>
+                    <th>Clr Ins Gable</th>
                     <th>Paint 3B</th>
                     <th>Paint Add</th>
                     <th>Paint Gbl</th>
@@ -8318,22 +8318,22 @@ window.GREENHOUSE_DATA = {
   },
   {
     "id": "good",
-    "name": "Good Glazing Upgrade (Geneva Only)",
-    "shortName": "Good",
+    "name": "Clear Insulated Glazing Upgrade (Geneva Only)",
+    "shortName": "Clear Insulated",
     "ratePerSqFt": 0.0,
     "genevaOnly": true
   },
   {
     "id": "g70",
-    "name": "Better \"G70\" Performance Glazing",
-    "shortName": "Better \"G70\"",
+    "name": "Low-E \"G70\" Performance Glazing",
+    "shortName": "Low-E \"G70\"",
     "ratePerSqFt": 13.75,
     "genevaOnly": false
   },
   {
     "id": "55_27",
-    "name": "Best \"55/27\" High-Performance Glazing",
-    "shortName": "Best \"55/27\"",
+    "name": "Super Low-E \"55/27\" High-Performance Glazing",
+    "shortName": "Super Low-E \"55/27\"",
     "ratePerSqFt": 24.0,
     "genevaOnly": false
   }
@@ -8626,12 +8626,10 @@ window.PDFGenerator = (function () {
   }
 
   function formatMoney(amount) {
-    const num = Number(amount) || 0;
+    const num = Math.round(Number(amount) || 0);
     const sign = num < 0 ? "-" : "";
-    const abs = Math.abs(num);
-    const parts = abs.toFixed(2).split(".");
-    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-    return sign + "$" + (parts[1] === "00" ? parts[0] : parts.join("."));
+    const whole = String(Math.abs(num)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return sign + "$" + whole;
   }
 
   function estimateTextWidth(text, fontSize, isBold) {
@@ -9552,7 +9550,7 @@ window.PDFGenerator = (function () {
 
     const standardGlazingLabel = isGeneva
       ? "Standard Glazing Single Pane Tempered Glass"
-      : "Standard: Good, Insulated Tempered Glass";
+      : "Standard: Clear Insulated Tempered Glass";
 
     zones.forEach((z) => {
       if (z.tier.id === "standard") {
@@ -9566,12 +9564,12 @@ window.PDFGenerator = (function () {
           });
         }
       } else if (isGeneva) {
-        // On Geneva, any upgrade (Good or Low-E) requires & includes Good, Insulated Tempered Glass
+        // On Geneva, any upgrade (Good or Low-E) requires & includes Clear Insulated Tempered Glass
         if (z.goodUnitCount > 0 && z.goodUnitRate > 0) {
-          const goodCost = Math.round(z.goodUnitCount * z.goodUnitRate * 100) / 100;
+          const goodCost = Math.round(z.goodUnitCount * z.goodUnitRate);
           glazingTotal += goodCost;
           glazingLines.push({
-            title: `${z.label} Upgrade: Good, Insulated Tempered Glass`,
+            title: `${z.label} Upgrade: Clear Insulated Tempered Glass`,
             subtitle: `${z.goodUnitCount} ${z.goodUnitName}${z.goodUnitCount === 1 ? "" : "s"} × ${fmtMoney(z.goodUnitRate)}/${z.goodUnitName} (${z.sqFt} sq ft)`,
             qtyText: `${z.goodUnitCount} ${z.goodUnitName}${z.goodUnitCount === 1 ? "" : "s"}`,
             unitText: `${fmtMoney(z.goodUnitRate)} / ${z.goodUnitName}`,
@@ -9579,18 +9577,18 @@ window.PDFGenerator = (function () {
           });
         }
         if (z.tier.ratePerSqFt > 0 && z.sqFt > 0) {
-          const lowECost = Math.round(z.sqFt * z.tier.ratePerSqFt * 100) / 100;
+          const lowECost = Math.round(z.sqFt * z.tier.ratePerSqFt);
           glazingTotal += lowECost;
           glazingLines.push({
             title: `${z.label} Low-E Upgrade: ${z.tier.shortName}`,
-            subtitle: `${z.sqFt} sq ft (Requires Good Insulated Glass)`,
+            subtitle: `${z.sqFt} sq ft (Requires Clear Insulated Glass)`,
             qtyText: `${z.sqFt} sq ft`,
             unitText: "",
             total: lowECost
           });
         }
       } else if (z.tier.ratePerSqFt > 0 && z.sqFt > 0) {
-        const cost = Math.round(z.sqFt * z.tier.ratePerSqFt * 100) / 100;
+        const cost = Math.round(z.sqFt * z.tier.ratePerSqFt);
         glazingTotal += cost;
         glazingLines.push({
           title: `${z.label} Upgrade: ${z.tier.shortName}`,
@@ -9611,7 +9609,7 @@ window.PDFGenerator = (function () {
       if (acc.category === "Doors & Windows" || acc.category === "Fans, Benches & Watering") {
         const qty = Number(state.accessoryQtys[acc.id]) || 0;
         if (qty > 0) {
-          const lineTotal = Math.round(qty * acc.price * 100) / 100;
+          const lineTotal = Math.round(qty * acc.price);
           accessoriesTotal += lineTotal;
           selectedAccessories.push({
             id: acc.id,
@@ -9637,7 +9635,7 @@ window.PDFGenerator = (function () {
         const maxVentQty = modelData.frameDesign === "Evenspan" ? 2 : 1;
         state.ridgeVentQty = Math.min(maxVentQty, Math.max(1, Number(state.ridgeVentQty) || 1));
         const qty = state.ridgeVentQty;
-        const lineTotal = Math.round(qty * rv.price * 100) / 100;
+        const lineTotal = Math.round(qty * rv.price);
         accessoriesTotal += lineTotal;
         selectedAccessories.push({
           id: rv.id,
@@ -9661,7 +9659,7 @@ window.PDFGenerator = (function () {
         const maxVentQty = modelData.frameDesign === "Evenspan" ? 2 : 1;
         state.sideVentQty = Math.min(maxVentQty, Math.max(1, Number(state.sideVentQty) || 1));
         const qty = state.sideVentQty;
-        const lineTotal = Math.round(qty * sv.price * 100) / 100;
+        const lineTotal = Math.round(qty * sv.price);
         accessoriesTotal += lineTotal;
         selectedAccessories.push({
           id: sv.id,
@@ -9690,7 +9688,7 @@ window.PDFGenerator = (function () {
     let discountLabel = "";
     const dVal = Math.max(0, Number(state.discountVal) || 0);
     if (state.discountType === "percent" && dVal > 0) {
-      discountAmount = Math.round(preDiscountTotal * (dVal / 100) * 100) / 100;
+      discountAmount = Math.round(preDiscountTotal * (dVal / 100));
       discountLabel = `${dVal}%`;
     } else if (state.discountType === "fixed" && dVal > 0) {
       discountAmount = dVal;
@@ -9724,8 +9722,8 @@ window.PDFGenerator = (function () {
     const afterDiscount = Math.max(0, preDiscountTotal - discountAmount);
     const freightAmount = Math.max(0, Number(state.freight) || 0);
     const taxRate = isSouthCarolina ? (Number(state.scTaxRate) || 7) : 0;
-    const taxAmount = Math.round(afterDiscount * (taxRate / 100) * 100) / 100;
-    const grandTotal = afterDiscount + freightAmount + taxAmount;
+    const taxAmount = Math.round(afterDiscount * (taxRate / 100));
+    const grandTotal = Math.round(afterDiscount + freightAmount + taxAmount);
 
     const quoteMeta = {
       quoteNumber: document.getElementById("quote-number").value.trim(),
@@ -10124,7 +10122,7 @@ window.PDFGenerator = (function () {
     document.getElementById("glazing-area-summary-text").innerHTML =
       `Room Glazing Area: <strong>Roof ${specs.totalRoofSqFt} sq ft</strong> + <strong>Walls ${specs.totalWallSqFt} sq ft</strong> + <strong>Gables ${specs.totalGableSqFt} sq ft</strong> = <strong>${totalSqFt} Total Sq. Ft.</strong>` +
       (isGeneva
-        ? ` <span style="margin-left: 8px; color: var(--primary); font-weight: 700;">("Good" Glazing available for Geneva)</span>`
+        ? ` <span style="margin-left: 8px; color: var(--primary); font-weight: 700;">("Clear Insulated" Glazing available for Geneva)</span>`
         : "");
 
     const g70AllCost = Math.round(totalSqFt * 13.75 * 100) / 100;
@@ -10163,7 +10161,7 @@ window.PDFGenerator = (function () {
         id: "preset_standard",
         title: isGeneva
           ? "Standard Glazing Single Pane Tempered Glass"
-          : "Standard: Good, Insulated Tempered Glass",
+          : "Standard: Clear Insulated Tempered Glass",
         pill: "Included",
         calc: `Roof, Walls & Gables (${totalSqFt} sq ft)`,
         totalText: "Base Standard",
@@ -10180,7 +10178,7 @@ window.PDFGenerator = (function () {
     if (isGeneva) {
       presets.push({
         id: "preset_good_all",
-        title: "Good, Insulated Tempered Glass",
+        title: "Clear Insulated Tempered Glass",
         pill: isGenevaGoodSelected && !isAllGoodOnly ? "✓ Included w/ Low-E" : "Geneva Option",
         calc: `Insulated tempered glass for Roof, Walls${gables > 0 ? " & Gables" : ""}`,
         totalText: isGenevaGoodSelected ? "Selected" : "Upgrade Option",
@@ -10197,11 +10195,11 @@ window.PDFGenerator = (function () {
     presets.push(
       {
         id: "preset_g70_all",
-        title: "Better \"G70\" All Around",
-        pill: isGeneva && !isGenevaGoodSelected ? "Select 'Good' First" : "Low-E Upgrade",
+        title: "Low-E \"G70\" All Around",
+        pill: isGeneva && !isGenevaGoodSelected ? "Select 'Clear Insulated' First" : "Low-E Upgrade",
         calc:
           isGeneva && !isGenevaGoodSelected
-            ? "Requires Good, Insulated Tempered Glass to be selected first"
+            ? "Requires Clear Insulated Tempered Glass to be selected first"
             : `Low-E "G70" for Roof, Walls & Gables (${totalSqFt} sq ft)`,
         totalText: isAllG70 ? "Selected" : "Upgrade Option",
         active: isAllG70,
@@ -10214,11 +10212,11 @@ window.PDFGenerator = (function () {
       },
       {
         id: "preset_5527_roof_g70_sides",
-        title: "Best \"55/27\" Roof + \"G70\" Sides",
-        pill: isGeneva && !isGenevaGoodSelected ? "Select 'Good' First" : "Best Low-E",
+        title: "Super Low-E \"55/27\" Roof + Low-E \"G70\" Sides",
+        pill: isGeneva && !isGenevaGoodSelected ? "Select 'Clear Insulated' First" : "Super Low-E",
         calc:
           isGeneva && !isGenevaGoodSelected
-            ? "Requires Good, Insulated Tempered Glass to be selected first"
+            ? "Requires Clear Insulated Tempered Glass to be selected first"
             : `Roof: "55/27" (${roofSqFt} sq ft) + Sides: "G70" (${wallGableSqFt} sq ft)`,
         totalText: isBestRoofG70Sides ? "Selected" : "Upgrade Option",
         active: isBestRoofG70Sides,
@@ -10256,7 +10254,7 @@ window.PDFGenerator = (function () {
         const idx = Number(e.currentTarget.getAttribute("data-glazing-preset"));
         if (!presets[idx]) return;
         if (presets[idx].disabled) {
-          showToast("Please select 'Good, Insulated Tempered Glass' first for Geneva Low-E options.");
+          showToast("Please select 'Clear Insulated Tempered Glass' first for Geneva Low-E options.");
           return;
         }
         presets[idx].apply();
@@ -10282,16 +10280,16 @@ window.PDFGenerator = (function () {
           if (t.id === "standard") {
             labelName = isGeneva
               ? "Standard Glazing Single Pane Tempered Glass"
-              : "Standard: Good, Insulated Tempered Glass";
+              : "Standard: Clear Insulated Tempered Glass";
             statusNote = "Included";
           } else if (t.id === "good") {
-            labelName = "Good, Insulated Tempered Glass";
+            labelName = "Clear Insulated Tempered Glass";
             statusNote = "Upgrade";
           } else if (t.ratePerSqFt > 0) {
             if (isLocked) {
-              statusNote = 'Requires "Good, Insulated Tempered Glass" selected first';
+              statusNote = 'Requires "Clear Insulated Tempered Glass" selected first';
             } else if (isGeneva) {
-              statusNote = "Low-E + Good Insulated Upgrade";
+              statusNote = "Low-E + Clear Insulated Upgrade";
             } else {
               statusNote = "Low-E Upgrade";
             }
@@ -10755,13 +10753,13 @@ window.PDFGenerator = (function () {
                 <div class="item-main" style="color: #8f4f10;">Materials Deposit (35% of Total)</div>
                 <div class="item-sub" style="color: #8f4f10;">Materials deposit is 35% of total, with remaining balance, shipping, and fees due prior to shipping.</div>
               </td>
-              <td class="num" style="font-size: 15px; color: #8f4f10;"><strong>${fmtMoney(Math.round(pricing.grandTotal * 0.35 * 100) / 100)}</strong></td>
+              <td class="num" style="font-size: 15px; color: #8f4f10;"><strong>${fmtMoney(Math.round(pricing.grandTotal * 0.35))}</strong></td>
             </tr>
             <tr style="background: #f8fafc;">
               <td colspan="2">
                 <div class="item-main">Remaining Balance (65% — Due Prior to Shipping, Plus Shipping &amp; Fees)</div>
               </td>
-              <td class="num" style="font-size: 14px;"><strong>${fmtMoney(Math.round((pricing.grandTotal - Math.round(pricing.grandTotal * 0.35 * 100) / 100) * 100) / 100)}</strong></td>
+              <td class="num" style="font-size: 14px;"><strong>${fmtMoney((pricing.grandTotal - Math.round(pricing.grandTotal * 0.35)))}</strong></td>
             </tr>
           </tbody>
         </table>
@@ -10770,7 +10768,7 @@ window.PDFGenerator = (function () {
       <div class="quote-box" style="margin-bottom: 20px;">
         <div class="quote-box-title">Payment Schedule &amp; Estimated Lead Time</div>
         <div class="quote-box-content" style="font-size: 12.5px; color: var(--text-main); line-height: 1.6;">
-          <div style="margin-bottom: 6px;"><strong>Materials Deposit:</strong> 35% of total (${fmtMoney(Math.round(pricing.grandTotal * 0.35 * 100) / 100)}) with remaining balance (${fmtMoney(Math.round((pricing.grandTotal - Math.round(pricing.grandTotal * 0.35 * 100) / 100) * 100) / 100)}), shipping, and fees due prior to shipping.</div>
+          <div style="margin-bottom: 6px;"><strong>Materials Deposit:</strong> 35% of total (${fmtMoney(Math.round(pricing.grandTotal * 0.35))}) with remaining balance (${fmtMoney((pricing.grandTotal - Math.round(pricing.grandTotal * 0.35)))}), shipping, and fees due prior to shipping.</div>
           <div><strong>Estimated Lead Time:</strong> Lead times are approximately 10 weeks from the date the Florian shop drawings are approved.</div>
         </div>
       </div>
@@ -11650,8 +11648,8 @@ window.PDFGenerator = (function () {
       if (pricing.taxAmount > 0) {
         lines.push(`South Carolina Sales Tax (${pricing.taxRate}%): ${fmtMoney(pricing.taxAmount)}`);
       }
-      const depAmt = Math.round(pricing.grandTotal * 0.35 * 100) / 100;
-      const remAmt = Math.round((pricing.grandTotal - depAmt) * 100) / 100;
+      const depAmt = Math.round(pricing.grandTotal * 0.35);
+      const remAmt = pricing.grandTotal - depAmt;
       lines.push(``);
       lines.push(`TOTAL QUOTE PRICE: ${fmtMoney(pricing.grandTotal)}`);
       lines.push(`Materials Deposit (35%): ${fmtMoney(depAmt)}`);
@@ -11701,7 +11699,7 @@ window.PDFGenerator = (function () {
         banner.innerHTML = `<span>Sending your quote to Florian Greenhouse (${targetEmail}) and emailing a copy to ${customerEmail}...</span>`;
       }
 
-      const depAmt = Math.round(qs.pricing.grandTotal * 0.35 * 100) / 100;
+      const depAmt = Math.round(qs.pricing.grandTotal * 0.35);
       const gSides = [];
       if (qs.gableLeft) gSides.push("Left");
       if (qs.gableRight) gSides.push("Right");

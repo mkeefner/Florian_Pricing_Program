@@ -1367,12 +1367,13 @@ select option:disabled {
                 </div>
               </div>
 
-              <div id="preview-3d-wrap" style="width: 100%; position: relative; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 56%, #e2e8f0 56%, #cbd5e1 100%);">
-                <canvas id="greenhouse-3d-canvas" style="width: 100%; height: 270px; display: block; cursor: grab; touch-action: none;"></canvas>
-                <div style="position: absolute; bottom: 7px; left: 10px; background: rgba(19, 49, 92, 0.78); color: #ffffff; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; pointer-events: none;">
+              <div id="preview-3d-wrap" style="width: 100%; height: 310px; position: relative; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #eef3ec;">
+                <div id="three-3d-mount" style="width: 100%; height: 100%; position: absolute; inset: 0;"></div>
+                <canvas id="greenhouse-3d-canvas" style="width: 100%; height: 100%; display: block; cursor: grab; touch-action: none;"></canvas>
+                <div style="position: absolute; bottom: 7px; left: 10px; background: rgba(24, 28, 26, 0.78); color: #ffffff; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; pointer-events: none; z-index: 5;">
                   Drag to rotate 360° • Scroll to zoom
                 </div>
-                <div id="preview-3d-caption" style="position: absolute; bottom: 7px; right: 10px; background: rgba(255, 255, 255, 0.88); color: var(--primary); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; pointer-events: none;"></div>
+                <div id="preview-3d-caption" style="position: absolute; bottom: 7px; right: 10px; background: rgba(255, 255, 255, 0.9); color: var(--primary); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; pointer-events: none; z-index: 5;"></div>
               </div>
 
               <div class="diagram-svg-wrap" id="svg-profile-container" style="display: none;"></div>
@@ -9815,6 +9816,10 @@ window.PDFGenerator = (function () {
   function render3DGreenhouse(quoteState) {
     view3D.lastQuoteState = quoteState;
     if (view3D.mode !== "3d") return;
+    if (window.__LOVABLE_THREE_3D && window.__LOVABLE_THREE_3D.ready) {
+      window.__LOVABLE_THREE_3D.update(quoteState);
+      return;
+    }
     const canvas = document.getElementById("greenhouse-3d-canvas");
     if (!canvas || !quoteState) return;
 
@@ -13005,6 +13010,10 @@ window.PDFGenerator = (function () {
     const btnZoomIn = document.getElementById("btn-3d-zoom-in");
     if (btnZoomIn) {
       btnZoomIn.addEventListener("click", () => {
+        if (window.__LOVABLE_THREE_3D && window.__LOVABLE_THREE_3D.ready) {
+          window.__LOVABLE_THREE_3D.zoomBy(0.84);
+          return;
+        }
         view3D.zoom = Math.min(2.2, view3D.zoom * 1.15);
         if (view3D.lastQuoteState) render3DGreenhouse(view3D.lastQuoteState);
       });
@@ -13012,6 +13021,10 @@ window.PDFGenerator = (function () {
     const btnZoomOut = document.getElementById("btn-3d-zoom-out");
     if (btnZoomOut) {
       btnZoomOut.addEventListener("click", () => {
+        if (window.__LOVABLE_THREE_3D && window.__LOVABLE_THREE_3D.ready) {
+          window.__LOVABLE_THREE_3D.zoomBy(1.18);
+          return;
+        }
         view3D.zoom = Math.max(0.55, view3D.zoom / 1.15);
         if (view3D.lastQuoteState) render3DGreenhouse(view3D.lastQuoteState);
       });
@@ -13019,6 +13032,10 @@ window.PDFGenerator = (function () {
     const btnTop3D = document.getElementById("btn-3d-top");
     if (btnTop3D) {
       btnTop3D.addEventListener("click", () => {
+        if (window.__LOVABLE_THREE_3D && window.__LOVABLE_THREE_3D.ready) {
+          window.__LOVABLE_THREE_3D.setView("top");
+          return;
+        }
         view3D.pitch = 1.54;
         if (view3D.lastQuoteState) render3DGreenhouse(view3D.lastQuoteState);
       });
@@ -13026,6 +13043,10 @@ window.PDFGenerator = (function () {
     const btnBack3D = document.getElementById("btn-3d-back");
     if (btnBack3D) {
       btnBack3D.addEventListener("click", () => {
+        if (window.__LOVABLE_THREE_3D && window.__LOVABLE_THREE_3D.ready) {
+          window.__LOVABLE_THREE_3D.setView("back");
+          return;
+        }
         view3D.yaw += Math.PI;
         if (view3D.lastQuoteState) render3DGreenhouse(view3D.lastQuoteState);
       });
@@ -13033,12 +13054,17 @@ window.PDFGenerator = (function () {
     const btnReset3D = document.getElementById("btn-3d-reset");
     if (btnReset3D) {
       btnReset3D.addEventListener("click", () => {
+        if (window.__LOVABLE_THREE_3D && window.__LOVABLE_THREE_3D.ready) {
+          window.__LOVABLE_THREE_3D.setView("reset");
+          return;
+        }
         view3D.yaw = 0.55;
         view3D.pitch = 0.36;
         view3D.zoom = 1.0;
         if (view3D.lastQuoteState) render3DGreenhouse(view3D.lastQuoteState);
       });
     }
+    window.__GET_LATEST_3D_QUOTE = () => view3D.lastQuoteState;
 
     loadLivePricingFromBackend();
 
@@ -13055,6 +13081,505 @@ window.PDFGenerator = (function () {
   }
 })();
 
+  </script>
+
+  <!-- Lovable Three.js 3D Room Designer Scene (Ported to Vanilla Three.js with Full 360° + Top-Down OrbitControls) -->
+  <script type="module">
+    import * as THREE from "https://esm.sh/three@0.160.0";
+    import { OrbitControls } from "https://esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js";
+
+    const mount = document.getElementById("three-3d-mount");
+    const fallbackCanvas = document.getElementById("greenhouse-3d-canvas");
+    if (!mount) throw new Error("Missing three-3d-mount");
+
+    const SKY = 0xeef3ec;
+    const BAR = 0.18;
+    const FOV = 35;
+    const CURVE_RADIUS = 1.5;
+    const WALL_BAR_SPACING = 46 / 12;
+    const ROOF_BAR_SPACING = 31.25 / 12;
+    const FIRST_ROOF_BAR = { curved: 46 / 12, straight: 36.25 / 12 };
+    const VENT_RUN = 2.5;
+    const AXIS = new THREE.Vector3(1, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.domElement.style.width = "100%";
+    renderer.domElement.style.height = "100%";
+    renderer.domElement.style.display = "block";
+    mount.appendChild(renderer.domElement);
+    if (fallbackCanvas) fallbackCanvas.style.display = "none";
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(SKY);
+
+    const camera = new THREE.PerspectiveCamera(FOV, (mount.clientWidth || 480) / (mount.clientHeight || 310), 0.2, 600);
+    camera.position.set(20, 13, 24);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.enablePan = false;
+    controls.enableZoom = true;
+    controls.minPolarAngle = 0.04;          // True top-down bird-eye view!
+    controls.maxPolarAngle = Math.PI / 2.04; // Never clip under the ground
+
+    // Lighting matching Lovable room-designer-scene.tsx
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x9aa88a, 1.25);
+    scene.add(hemi);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    dirLight.position.set(30, 45, 35);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.left = -50;
+    dirLight.shadow.camera.right = 50;
+    dirLight.shadow.camera.top = 50;
+    dirLight.shadow.camera.bottom = -50;
+    dirLight.shadow.camera.far = 160;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    const fillLight = new THREE.DirectionalLight(0xd9ebf5, 0.7);
+    fillLight.position.set(-25, 18, -20);
+    scene.add(fillLight);
+
+    // Grass ground disc
+    const groundGeo = new THREE.CircleGeometry(400, 48);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0xc6d3b5, roughness: 1.0 });
+    const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+    groundMesh.rotation.x = -Math.PI / 2;
+    groundMesh.receiveShadow = true;
+    scene.add(groundMesh);
+
+    const roomRoot = new THREE.Group();
+    scene.add(roomRoot);
+
+    function parseFeet(str) {
+      if (!str) return 8;
+      const cleaned = String(str).replace(/\s+/g, " ").trim();
+      const m = cleaned.match(/(\d+)\s*'\s*(?:-\s*)?(\d+)?(?:\s+(\d+)\s*\/\s*(\d+))?/);
+      if (!m) return 8;
+      const ft = parseInt(m[1], 10) || 0;
+      const inch = parseInt(m[2], 10) || 0;
+      const num = parseInt(m[3], 10) || 0;
+      const den = parseInt(m[4], 10) || 1;
+      return ft + (inch + num / den) / 12;
+    }
+
+    function fmtFeetIn(val) {
+      const total = Math.round(val * 12);
+      const ft = Math.floor(total / 12);
+      const inch = total % 12;
+      return inch ? `${ft}′ ${inch}″` : `${ft}′`;
+    }
+
+    function buildProfile(c) {
+      const rz = c.free ? c.span / 2 : 0;
+      const rH = c.ridgeHeight;
+      const corner = (wallZ) => {
+        if (c.eave === "straight") return [[wallZ, c.eaveHeight]];
+        const dz = rz - wallZ;
+        const dy = rH - c.eaveHeight;
+        const len = Math.hypot(dz, dy) || 1;
+        const r = Math.min(CURVE_RADIUS, Math.max(0.5, c.eaveHeight - c.basewall - 0.3), len * 0.45);
+        const p0 = [wallZ, c.eaveHeight - r];
+        const p1 = [wallZ + (dz / len) * r, c.eaveHeight + (dy / len) * r];
+        const pts = [];
+        for (let i = 0; i <= 8; i++) {
+          const t = i / 8, m = 1 - t;
+          pts.push([
+            m * m * p0[0] + 2 * m * t * wallZ + t * t * p1[0],
+            m * m * p0[1] + 2 * m * t * c.eaveHeight + t * t * p1[1]
+          ]);
+        }
+        return pts;
+      };
+      const front = [[c.span, 0], ...corner(c.span), [rz, rH]];
+      return c.free ? [...front, ...corner(0).reverse(), [0, 0]] : front;
+    }
+
+    function roofHeightAt(pts, z) {
+      let best = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [z1, y1] = pts[i], [z2, y2] = pts[i + 1];
+        if (z1 === z2 || z < Math.min(z1, z2) - 1e-6 || z > Math.max(z1, z2) + 1e-6) continue;
+        best = Math.max(best, y1 + ((z - z1) / (z2 - z1)) * (y2 - y1));
+      }
+      return best;
+    }
+
+    function spacedPoints(points, spacing, first) {
+      const out = [];
+      let travelled = 0, next = first;
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1], b = points[i];
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        while (next < travelled + len - 1e-6) {
+          const t = (next - travelled) / len;
+          out.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
+          next += spacing;
+        }
+        travelled += len;
+      }
+      return out;
+    }
+
+    function addBar(group, aArr, bArr, mat, size = BAR) {
+      const a = new THREE.Vector3(...aArr);
+      const b = new THREE.Vector3(...bArr);
+      const dir = b.clone().sub(a);
+      const len = dir.length();
+      if (len < 0.01) return;
+      const geo = new THREE.BoxGeometry(len + size, size, size);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.copy(a).add(b).multiplyScalar(0.5);
+      mesh.quaternion.setFromUnitVectors(AXIS, dir.normalize());
+      mesh.castShadow = true;
+      group.add(mesh);
+    }
+
+    function makeLabelSprite(title, value, posArr) {
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      const font = "600 28px system-ui, -apple-system, sans-serif";
+      const tStr = title.toUpperCase() + "  ";
+      ctx.font = font;
+      const tw = ctx.measureText(tStr).width;
+      const vw = ctx.measureText(value).width;
+      canvas.width = Math.ceil(tw + vw + 32);
+      canvas.height = 50;
+      ctx.font = font;
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "rgba(24, 28, 26, 0.9)";
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(0, 0, canvas.width, 50, 12);
+      else ctx.rect(0, 0, canvas.width, 50);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(tStr, 16, 26);
+      ctx.fillStyle = "#f2c14e";
+      ctx.fillText(value, 16 + tw, 26);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.SpriteMaterial({ map: tex, sizeAttenuation: false, depthTest: false, transparent: true, toneMapped: false });
+      const sprite = new THREE.Sprite(mat);
+      const h = mount.clientHeight || 310;
+      const scaleH = (21 / Math.max(1, h)) * 2 * Math.tan(THREE.MathUtils.degToRad(FOV) / 2);
+      sprite.scale.set(scaleH * (canvas.width / 50), scaleH, 1);
+      sprite.position.set(...posArr);
+      sprite.renderOrder = 10;
+      return sprite;
+    }
+
+    let lastDimKey = "";
+    let currentTarget = new THREE.Vector3(0, 4, 0);
+    let currentDist = 26;
+
+    function fitCamera(L, span, ridge, forceReset = false) {
+      const dimKey = `${L.toFixed(1)}-${span.toFixed(1)}-${ridge.toFixed(1)}`;
+      if (!forceReset && dimKey === lastDimKey) return;
+      lastDimKey = dimKey;
+      const aspect = (mount.clientWidth || 480) / Math.max(1, mount.clientHeight || 310);
+      const radius = 0.5 * Math.hypot(L + 4, span + 4, ridge);
+      const vHalf = THREE.MathUtils.degToRad(FOV) / 2;
+      const half = Math.min(vHalf, Math.atan(Math.tan(vHalf) * aspect));
+      currentDist = (radius / Math.sin(half)) * 0.88;
+      currentTarget.set(0, ridge * 0.42, 0);
+      const dir = new THREE.Vector3(0.85, 0.52, 1.0).normalize();
+      camera.position.copy(currentTarget).addScaledVector(dir, currentDist);
+      camera.near = Math.max(0.1, currentDist / 50);
+      camera.far = currentDist * 20;
+      camera.updateProjectionMatrix();
+      controls.target.copy(currentTarget);
+      controls.update();
+    }
+
+    function clearRoom() {
+      while (roomRoot.children.length > 0) {
+        const child = roomRoot.children[0];
+        roomRoot.remove(child);
+        child.traverse((o) => {
+          if (o.geometry) o.geometry.dispose();
+          if (o.material) {
+            if (Array.isArray(o.material)) o.material.forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); });
+            else { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+          }
+        });
+      }
+    }
+
+    function buildRoomFromQuote(quoteState) {
+      if (!quoteState) return;
+      clearRoom();
+
+      const { modelData, bays, specs, gableLeft, gableRight, finishOption } = quoteState;
+      const free = (modelData.frameDesign || "").toLowerCase().includes("even");
+      const eave = (modelData.eaveType || "").toLowerCase().includes("curved") ? "curved" : "straight";
+      const isBasewall = (modelData.wallType || "").toLowerCase().includes("basewall");
+
+      const span = Math.max(3, parseFeet(modelData.projection));
+      const L = Math.max(6, parseFeet(specs.lengthOnly));
+      const eaveHeight = Math.max(4, parseFeet(modelData.frontWallHeight));
+      const ridgeHeight = Math.max(eaveHeight + 0.8, parseFeet(modelData.ridgeHeight));
+      const basewall = isBasewall ? Math.min(2.5, eaveHeight * 0.38) : 0;
+      const drawBays = Math.min(bays, 28);
+      const hasRidgeVent = (quoteState.selectedAccessories || []).some((a) => a.category === "Motorized Ridge Vents");
+
+      const c = { free, eave, span, length: L, eaveHeight, ridgeHeight, basewall, bays: drawBays, gableLeft, gableRight, vents: hasRidgeVent };
+      const rz = free ? span / 2 : 0;
+      const pts = buildProfile(c);
+
+      // Materials (Lovable exact palette + Mill Silver option + Glazing tint)
+      const finishColor = finishOption === "white" ? 0xffffff : (finishOption === "bronze" ? 0x4b3b2e : 0x9aa5b1);
+      const frameMat = new THREE.MeshStandardMaterial({
+        color: finishColor,
+        metalness: finishOption === "white" ? 0.0 : (finishOption === "mill" ? 0.55 : 0.35),
+        roughness: finishOption === "mill" ? 0.38 : 0.5,
+        emissive: finishOption === "white" ? 0xffffff : 0x000000,
+        emissiveIntensity: finishOption === "white" ? 0.22 : 0
+      });
+
+      const roofTier = document.getElementById("select-glazing-roof")?.value || "standard";
+      const glassColor = roofTier === "55_27" ? 0x9ec9df : (roofTier === "g70" ? 0xbbe0eb : 0xd8edf0);
+      const glassOpacity = roofTier === "55_27" ? 0.50 : (roofTier === "g70" ? 0.42 : 0.35);
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: glassColor,
+        transparent: true,
+        opacity: glassOpacity,
+        roughness: 0.055,
+        metalness: 0,
+        ior: 1.5,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+
+      const masonryMat = new THREE.MeshStandardMaterial({ color: 0xa2644c, roughness: 0.95 });
+      const slabMat = new THREE.MeshStandardMaterial({ color: 0xd2cdc2, roughness: 0.9 });
+      const houseMat = new THREE.MeshStandardMaterial({ color: 0xece5d6, roughness: 0.9 });
+      const dimMat = new THREE.MeshBasicMaterial({ color: 0xb3261e });
+
+      const g = new THREE.Group();
+      g.position.set(-L / 2, 0, -span / 2);
+      roomRoot.add(g);
+
+      // Concrete slab
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(L + 1.2, 0.12, span + 1.2), slabMat);
+      slab.position.set(L / 2, 0.06, span / 2);
+      slab.receiveShadow = true;
+      g.add(slab);
+
+      // Host house wall behind Lean-To
+      if (!free) {
+        const house = new THREE.Mesh(new THREE.BoxGeometry(L + 8, ridgeHeight + 2.2, 0.8), houseMat);
+        house.position.set(L / 2, (ridgeHeight + 2.2) / 2, -0.4);
+        house.castShadow = true;
+        house.receiveShadow = true;
+        g.add(house);
+      }
+
+      // 1. Glass ribbon along roof & walls (continuous single pane in curved eave!)
+      const ribPositions = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        let [z1, y1] = pts[i], [z2, y2] = pts[i + 1];
+        if (hasRidgeVent && Math.min(z1, z2) === rz && Math.max(z1, z2) > rz) {
+          if (z1 === rz) { z1 = Math.min(span, rz + VENT_RUN); y1 = roofHeightAt(pts, z1); }
+          else { z2 = Math.min(span, rz + VENT_RUN); y2 = roofHeightAt(pts, z2); }
+        }
+        ribPositions.push(0, y1, z1, L, y1, z1, L, y2, z2, 0, y1, z1, L, y2, z2, 0, y2, z2);
+      }
+      const ribGeo = new THREE.BufferGeometry();
+      ribGeo.setAttribute("position", new THREE.Float32BufferAttribute(ribPositions, 3));
+      ribGeo.computeVertexNormals();
+      g.add(new THREE.Mesh(ribGeo, glassMat));
+
+      // 2. Gable end glass (Left = x=0, Right = x=L)
+      const endShape = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y)));
+      if (!free) endShape.lineTo(0, 0);
+      const endGeo = new THREE.ShapeGeometry(endShape);
+      if (gableLeft) {
+        const mL = new THREE.Mesh(endGeo, glassMat);
+        mL.position.set(0, 0, 0);
+        mL.rotation.y = -Math.PI / 2;
+        g.add(mL);
+      }
+      if (gableRight) {
+        const mR = new THREE.Mesh(endGeo, glassMat);
+        mR.position.set(L, 0, 0);
+        mR.rotation.y = -Math.PI / 2;
+        g.add(mR);
+      }
+
+      // 3. Structural Frame Bars (Rafters & Rails)
+      for (let i = 0; i <= drawBays; i++) {
+        const x = (i * L) / drawBays;
+        for (let j = 0; j < pts.length - 1; j++) {
+          const verticalEnd = pts[j][0] === pts[j + 1][0] && pts[j][1] !== pts[j + 1][1];
+          if (verticalEnd && ((x === 0 && !gableLeft) || (x === L && !gableRight))) continue;
+          addBar(g, [x, pts[j][1], pts[j][0]], [x, pts[j + 1][1], pts[j + 1][0]], frameMat);
+        }
+        // Sierra Evenspan Collar Ties
+        if (free && modelData.frameType === "Sierra" && modelData.clearspanOrCollarTie > 0 && i > 0 && i < drawBays) {
+          const tieY = eaveHeight + (ridgeHeight - eaveHeight) * 0.4;
+          const tieZ = span * 0.22;
+          addBar(g, [x, tieY, tieZ], [x, tieY, span - tieZ], frameMat, 0.14);
+        }
+      }
+
+      const wallTop = eave === "curved" ? eaveHeight - Math.min(CURVE_RADIUS, Math.max(0.5, eaveHeight - basewall - 0.3)) : eaveHeight;
+      const rails = [[span, 0.08], [span, wallTop]];
+      if (free) rails.push([rz, ridgeHeight], [0, 0.08], [0, wallTop]);
+      for (const [z, y] of rails) addBar(g, [0, y, z], [L, y, z], frameMat);
+
+      if (!free) {
+        addBar(g, [0, ridgeHeight, 0], [L, ridgeHeight, 0], frameMat, 0.3);
+        if (gableLeft) addBar(g, [0, 0, 0], [0, ridgeHeight, 0], frameMat);
+        if (gableRight) addBar(g, [L, 0, 0], [L, ridgeHeight, 0], frameMat);
+      }
+
+      // Gable mullions (Left / Right)
+      const mullions = Math.max(2, Math.round(span / 2.5));
+      [[0, gableLeft], [L, gableRight]].forEach(([x, hasG]) => {
+        if (!hasG) return;
+        addBar(g, [x, 0.08, 0], [x, 0.08, span], frameMat);
+        for (let j = 1; j < mullions; j++) {
+          const z = (j * span) / mullions;
+          addBar(g, [x, 0, z], [x, roofHeightAt(pts, z), z], frameMat);
+        }
+      });
+
+      // 4. Authentic Florian Horizontal Glazing Bars (Single curved pane — 46" curved / 36.25" straight first roof bar!)
+      for (let y = basewall + WALL_BAR_SPACING; y < ridgeHeight - 0.01; y += WALL_BAR_SPACING) {
+        if (y < wallTop - 0.01) {
+          for (const z of free ? [0, span] : [span]) addBar(g, [0, y, z], [L, y, z], frameMat, 0.12);
+        }
+        const hits = [];
+        for (let i = 1; i < pts.length; i++) {
+          const a = pts[i - 1], b = pts[i];
+          if (a[1] !== b[1] && y >= Math.min(a[1], b[1]) && y <= Math.max(a[1], b[1])) {
+            hits.push(a[0] + ((y - a[1]) * (b[0] - a[0])) / (b[1] - a[1]));
+          }
+        }
+        if (!free) hits.push(0);
+        if (hits.length >= 2) {
+          const lo = Math.min(...hits), hi = Math.max(...hits);
+          if (gableLeft) addBar(g, [0, y, lo], [0, y, hi], frameMat, 0.12);
+          if (gableRight) addBar(g, [L, y, lo], [L, y, hi], frameMat, 0.12);
+        }
+      }
+
+      const ridgeIdx = pts.findIndex(([z]) => Math.abs(z - rz) < 1e-4);
+      const slopes = [pts.slice(1, ridgeIdx + 1), ...(free ? [pts.slice(ridgeIdx, -1).reverse()] : [])];
+      for (const slope of slopes) {
+        for (const [z, y] of spacedPoints(slope, ROOF_BAR_SPACING, FIRST_ROOF_BAR[eave])) {
+          if (hasRidgeVent && z >= rz && z < rz + VENT_RUN) continue;
+          addBar(g, [0, y, z], [L, y, z], frameMat, 0.12);
+        }
+      }
+
+      // 5. Masonry Basewall (if Basewall selected)
+      if (basewall > 0) {
+        const thick = 0.5;
+        const addWall = (px, py, pz, sx, sy, sz) => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), masonryMat);
+          m.position.set(px, py, pz);
+          m.castShadow = true;
+          m.receiveShadow = true;
+          g.add(m);
+        };
+        addWall(L / 2, basewall / 2, span, L, basewall, thick);
+        if (free) addWall(L / 2, basewall / 2, 0, L, basewall, thick);
+        if (gableLeft) addWall(0, basewall / 2, span / 2, thick, basewall, span);
+        if (gableRight) addWall(L, basewall / 2, span / 2, thick, basewall, span);
+      }
+
+      // 6. Raised Continuous Motorized Ridge Vent (if selected in Step 4)
+      if (hasRidgeVent) {
+        const slopeRatio = (ridgeHeight - eaveHeight) / (free ? span / 2 : span);
+        const angle = Math.atan(slopeRatio);
+        const slopeLen = Math.hypot(VENT_RUN, VENT_RUN * slopeRatio);
+        const ventGrp = new THREE.Group();
+        ventGrp.position.set(0, ridgeHeight + 0.12, rz);
+        ventGrp.rotation.x = angle - 0.32;
+        const vGlass = new THREE.Mesh(new THREE.BoxGeometry(L - 0.24, 0.025, slopeLen - 0.24), glassMat);
+        vGlass.position.set(L / 2, 0, slopeLen / 2);
+        ventGrp.add(vGlass);
+        addBar(ventGrp, [0, 0, 0], [L, 0, 0], frameMat, 0.15);
+        addBar(ventGrp, [0, 0, slopeLen], [L, 0, slopeLen], frameMat, 0.15);
+        addBar(ventGrp, [0, 0, 0], [0, 0, slopeLen], frameMat, 0.15);
+        addBar(ventGrp, [L, 0, 0], [L, 0, slopeLen], frameMat, 0.15);
+        g.add(ventGrp);
+      }
+
+      // 7. Crisp 3D Dimension Lines & Floating Labels (matching Lovable!)
+      const side = -1.6, edge = span + 1.6;
+      addBar(g, [0, 0.2, edge], [L, 0.2, edge], dimMat, 0.13);
+      addBar(g, [side, 0.2, 0], [side, 0.2, span], dimMat, 0.13);
+      addBar(g, [side, 0, rz], [side, ridgeHeight, rz], dimMat, 0.13);
+      g.add(makeLabelSprite("Length", fmtFeetIn(L), [L / 2, 0.3, edge]));
+      g.add(makeLabelSprite(free ? "Width" : "Projection", fmtFeetIn(span), [side, 0.3, span / 2]));
+      g.add(makeLabelSprite(free ? "Peak Ht" : "Height", fmtFeetIn(ridgeHeight), [side, ridgeHeight + 0.65, rz]));
+
+      fitCamera(L, span, ridgeHeight, false);
+
+      const capEl = document.getElementById("preview-3d-caption");
+      if (capEl) capEl.textContent = `${modelData.frameType} ${modelData.model} • ${bays} Bays`;
+    }
+
+    function resize() {
+      const w = mount.clientWidth || 480;
+      const h = mount.clientHeight || 310;
+      camera.aspect = w / Math.max(1, h);
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.__LOVABLE_THREE_3D = {
+      ready: true,
+      update: buildRoomFromQuote,
+      zoomBy: (factor) => {
+        const offset = camera.position.clone().sub(controls.target).multiplyScalar(factor);
+        const len = offset.length();
+        if (len > 4 && len < 180) {
+          camera.position.copy(controls.target).add(offset);
+          controls.update();
+        }
+      },
+      setView: (preset) => {
+        const dist = camera.position.distanceTo(controls.target) || currentDist;
+        if (preset === "top") {
+          camera.position.copy(controls.target).add(new THREE.Vector3(0.01, dist * 0.99, dist * 0.08));
+        } else if (preset === "back") {
+          const offset = camera.position.clone().sub(controls.target);
+          offset.x = -offset.x;
+          offset.z = -offset.z;
+          camera.position.copy(controls.target).add(offset);
+        } else {
+          const dir = new THREE.Vector3(0.85, 0.52, 1.0).normalize();
+          camera.position.copy(controls.target).addScaledVector(dir, currentDist);
+        }
+        controls.update();
+      }
+    };
+
+    if (window.__GET_LATEST_3D_QUOTE && window.__GET_LATEST_3D_QUOTE()) {
+      buildRoomFromQuote(window.__GET_LATEST_3D_QUOTE());
+    }
   </script>
 </body>
 </html>

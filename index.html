@@ -13416,12 +13416,10 @@ window.PDFGenerator = (function () {
         g.add(mR);
       }
 
-      // 3. Structural Frame Bars (Rafters & Rails)
+      // 3. Structural Frame Bars (Rafters, Corner Posts & Rails)
       for (let i = 0; i <= drawBays; i++) {
         const x = (i * L) / drawBays;
         for (let j = 0; j < pts.length - 1; j++) {
-          const verticalEnd = pts[j][0] === pts[j + 1][0] && pts[j][1] !== pts[j + 1][1];
-          if (verticalEnd && ((x === 0 && !gableLeft) || (x === L && !gableRight))) continue;
           addBar(g, [x, pts[j][1], pts[j][0]], [x, pts[j + 1][1], pts[j + 1][0]], frameMat);
         }
         // Sierra Evenspan Collar Ties
@@ -13439,8 +13437,8 @@ window.PDFGenerator = (function () {
 
       if (!free) {
         addBar(g, [0, ridgeHeight, 0], [L, ridgeHeight, 0], frameMat, 0.3);
-        if (gableLeft) addBar(g, [0, 0, 0], [0, ridgeHeight, 0], frameMat);
-        if (gableRight) addBar(g, [L, 0, 0], [L, ridgeHeight, 0], frameMat);
+        addBar(g, [0, 0, 0], [0, ridgeHeight, 0], frameMat);
+        addBar(g, [L, 0, 0], [L, ridgeHeight, 0], frameMat);
       }
 
       // Gable mullions (Left / Right)

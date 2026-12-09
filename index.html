@@ -9803,8 +9803,8 @@ window.PDFGenerator = (function () {
   // =========================================================================
   const view3D = {
     mode: "3d",
-    yaw: -0.62,
-    pitch: 0.34,
+    yaw: 0.55,
+    pitch: 0.36,
     zoom: 1.0,
     dragging: false,
     lastX: 0,
@@ -9965,13 +9965,15 @@ window.PDFGenerator = (function () {
       const x = p[0];
       const y = p[1] - centerY;
       const z = p[2];
-      // Rotate around Y (yaw)
-      const x1 = x * cy - z * sy;
-      const z1 = x * sy + z * cy;
-      // Rotate around X (pitch)
+      // Rotate around Y (yaw) — positive z is the front of the greenhouse facing the camera
+      const x1 = x * cy + z * sy;
+      const z1 = -x * sy + z * cy;
+      // Rotate around X (pitch > 0 elevates camera above looking DOWN at roof)
       const y2 = y * cp - z1 * sp;
-      const z2 = y * sp + z1 * cp + camDist;
-      return [x1, y2, z2];
+      const z2 = y * sp + z1 * cp;
+      // Depth from camera positioned at +camDist looking toward origin
+      const depth = camDist - z2;
+      return [x1, y2, depth];
     }
 
     function project(c) {
@@ -13031,8 +13033,8 @@ window.PDFGenerator = (function () {
     const btnReset3D = document.getElementById("btn-3d-reset");
     if (btnReset3D) {
       btnReset3D.addEventListener("click", () => {
-        view3D.yaw = -0.62;
-        view3D.pitch = 0.34;
+        view3D.yaw = 0.55;
+        view3D.pitch = 0.36;
         view3D.zoom = 1.0;
         if (view3D.lastQuoteState) render3DGreenhouse(view3D.lastQuoteState);
       });

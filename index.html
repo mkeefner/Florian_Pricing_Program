@@ -1351,9 +1351,29 @@ select option:disabled {
               </div>
             </div>
 
-            <!-- Live SVG Architectural Cross-Section -->
-            <div class="diagram-container">
-              <div class="diagram-svg-wrap" id="svg-profile-container"></div>
+            <!-- Live 3D Interactive Render & 2D CAD Cross-Section -->
+            <div class="diagram-container" style="padding: 12px 14px 14px;">
+              <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+                <div class="pill-group" id="preview-mode-toggle" style="max-width: 290px;">
+                  <button type="button" class="pill-btn active" data-preview-mode="3d" style="padding: 5px 10px; font-size: 12px; min-width: 110px;">3D Interactive View</button>
+                  <button type="button" class="pill-btn" data-preview-mode="2d" style="padding: 5px 10px; font-size: 12px; min-width: 110px;">2D CAD Drawing</button>
+                </div>
+                <div id="controls-3d-bar" style="display: flex; align-items: center; gap: 6px;">
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-3d-zoom-in" title="Zoom In" style="padding: 3px 8px;">+</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-3d-zoom-out" title="Zoom Out" style="padding: 3px 8px;">−</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-3d-reset" style="padding: 3px 9px;">Reset View</button>
+                </div>
+              </div>
+
+              <div id="preview-3d-wrap" style="width: 100%; position: relative; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 56%, #e2e8f0 56%, #cbd5e1 100%);">
+                <canvas id="greenhouse-3d-canvas" style="width: 100%; height: 270px; display: block; cursor: grab; touch-action: none;"></canvas>
+                <div style="position: absolute; bottom: 7px; left: 10px; background: rgba(19, 49, 92, 0.78); color: #ffffff; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; pointer-events: none;">
+                  Drag to rotate 360° • Scroll to zoom
+                </div>
+                <div id="preview-3d-caption" style="position: absolute; bottom: 7px; right: 10px; background: rgba(255, 255, 255, 0.88); color: var(--primary); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; pointer-events: none;"></div>
+              </div>
+
+              <div class="diagram-svg-wrap" id="svg-profile-container" style="display: none;"></div>
             </div>
 
             <!-- Room Specifications & Glazing Counts -->
@@ -9775,6 +9795,423 @@ window.PDFGenerator = (function () {
     };
   }
 
+
+  // =========================================================================
+  // INTERACTIVE 3D GREENHOUSE / SUNROOM RENDERER (Zero-Dependency Canvas 3D)
+  // =========================================================================
+  const view3D = {
+    mode: "3d",
+    yaw: -0.62,
+    pitch: 0.34,
+    zoom: 1.0,
+    dragging: false,
+    lastX: 0,
+    lastY: 0,
+    lastQuoteState: null
+  };
+
+  function render3DGreenhouse(quoteState) {
+    view3D.lastQuoteState = quoteState;
+    if (view3D.mode !== "3d") return;
+    const canvas = document.getElementById("greenhouse-3d-canvas");
+    if (!canvas || !quoteState) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cssW = canvas.clientWidth || 480;
+    const cssH = canvas.clientHeight || 270;
+    if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    // Sky & soft ground horizon gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, cssH);
+    skyGrad.addColorStop(0, "#cfe4fb");
+    skyGrad.addColorStop(0.58, "#f0f7ff");
+    skyGrad.addColorStop(0.59, "#e6ecf3");
+    skyGrad.addColorStop(1, "#cfd9e5");
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, cssW, cssH);
+
+    const { modelData, bays, specs, gableLeft, gableRight, finishOption } = quoteState;
+    const isEvenspan = (modelData.frameDesign || "").toLowerCase().includes("even");
+    const isCurved = (modelData.eaveType || "").toLowerCase().includes("curved");
+    const isBasewall = (modelData.wallType || "").toLowerCase().includes("basewall");
+
+    // Real dimensions in feet (clamped gently for extreme 50-bay readability)
+    const P = Math.max(3, parseInches(modelData.projection) / 12);
+    const L = Math.max(6, parseInches(specs.lengthOnly) / 12);
+    const fwH = Math.max(3.5, parseInches(modelData.frontWallHeight) / 12);
+    const ridgeH = Math.max(fwH + 0.8, parseInches(modelData.ridgeHeight) / 12);
+    const basewallH = isBasewall ? Math.min(2.6, fwH * 0.42) : 0;
+    const drawBays = Math.min(bays, 24); // Visual bay cap for clean rendering on 30-50 bay rooms
+
+    // Frame Finish Colors
+    let frameStroke = "#7b8a9b";
+    let frameFill = "#94a3b8";
+    if (finishOption === "bronze") {
+      frameStroke = "#2b1f19";
+      frameFill = "#423027";
+    } else if (finishOption === "white") {
+      frameStroke = "#cbd5e1";
+      frameFill = "#f8fafc";
+    }
+
+    // Glazing tint by selected tier
+    function getGlassRGBA(tierId) {
+      if (tierId === "55_27") return [115, 168, 204, 0.56]; // Reflective Super Low-E
+      if (tierId === "g70") return [142, 198, 224, 0.44];   // Subtle Low-E
+      if (tierId === "good") return [172, 214, 240, 0.38];  // Clear Insulated
+      return [195, 226, 248, 0.30];                         // Standard Clear
+    }
+    const roofTint = getGlassRGBA(state.glazingRoof);
+    const wallTint = getGlassRGBA(state.glazingWall);
+    const gableTint = getGlassRGBA(state.glazingGable);
+
+    // Build 2D cross-section profile points (z, y) from front-bottom to back/opposite-bottom
+    // Each point: { z, y, zone: "wall"|"roof" }
+    const profile = [];
+    const halfP = P / 2;
+
+    if (!isEvenspan) {
+      // Lean-To: Front wall at z = +halfP, Back wall at z = -halfP
+      const slope = (ridgeH - fwH) / P;
+      if (isCurved) {
+        const curveR = Math.min(1.65, fwH - basewallH - 0.3, P * 0.25);
+        const startY = Math.max(basewallH + 0.2, fwH - curveR);
+        profile.push({ z: halfP, y: basewallH, zone: "wall" });
+        profile.push({ z: halfP, y: startY, zone: "wall" });
+        const segs = 5;
+        for (let i = 1; i <= segs; i++) {
+          const t = i / segs;
+          // Quadratic Bezier from (halfP, startY) -> ctrl (halfP, fwH) -> (halfP - curveR, fwH + curveR * slope)
+          const p0z = halfP, p0y = startY;
+          const p1z = halfP, p1y = fwH;
+          const p2z = halfP - curveR, p2y = fwH + curveR * slope;
+          const mt = 1 - t;
+          const cz = mt * mt * p0z + 2 * mt * t * p1z + t * t * p2z;
+          const cy = mt * mt * p0y + 2 * mt * t * p1y + t * t * p2y;
+          profile.push({ z: cz, y: cy, zone: i <= 2 ? "wall" : "roof" });
+        }
+        profile.push({ z: -halfP, y: ridgeH, zone: "roof" });
+      } else {
+        profile.push({ z: halfP, y: basewallH, zone: "wall" });
+        profile.push({ z: halfP, y: fwH, zone: "wall" });
+        profile.push({ z: -halfP, y: ridgeH, zone: "roof" });
+      }
+    } else {
+      // Evenspan: Symmetrical from z = +halfP up to (0, ridgeH) and down to z = -halfP
+      const slope = (ridgeH - fwH) / halfP;
+      if (isCurved) {
+        const curveR = Math.min(1.6, fwH - basewallH - 0.3, halfP * 0.28);
+        const startY = Math.max(basewallH + 0.2, fwH - curveR);
+        // Front side (+halfP)
+        profile.push({ z: halfP, y: basewallH, zone: "wall" });
+        profile.push({ z: halfP, y: startY, zone: "wall" });
+        const segs = 4;
+        for (let i = 1; i <= segs; i++) {
+          const t = i / segs;
+          const mt = 1 - t;
+          const p0z = halfP, p0y = startY;
+          const p1z = halfP, p1y = fwH;
+          const p2z = halfP - curveR, p2y = fwH + curveR * slope;
+          profile.push({
+            z: mt * mt * p0z + 2 * mt * t * p1z + t * t * p2z,
+            y: mt * mt * p0y + 2 * mt * t * p1y + t * t * p2y,
+            zone: i <= 1 ? "wall" : "roof"
+          });
+        }
+        // Center peak
+        profile.push({ z: 0, y: ridgeH, zone: "roof" });
+        // Back side (-halfP)
+        for (let i = 0; i <= segs; i++) {
+          const t = i / segs;
+          const mt = 1 - t;
+          const p0z = -halfP + curveR, p0y = fwH + curveR * slope;
+          const p1z = -halfP, p1y = fwH;
+          const p2z = -halfP, p2y = startY;
+          profile.push({
+            z: mt * mt * p0z + 2 * mt * t * p1z + t * t * p2z,
+            y: mt * mt * p0y + 2 * mt * t * p1y + t * t * p2y,
+            zone: i >= segs - 1 ? "wall" : "roof"
+          });
+        }
+        profile.push({ z: -halfP, y: basewallH, zone: "wall" });
+      } else {
+        profile.push({ z: halfP, y: basewallH, zone: "wall" });
+        profile.push({ z: halfP, y: fwH, zone: "wall" });
+        profile.push({ z: 0, y: ridgeH, zone: "roof" });
+        profile.push({ z: -halfP, y: fwH, zone: "roof" });
+        profile.push({ z: -halfP, y: basewallH, zone: "wall" });
+      }
+    }
+
+    // Camera & projection helpers
+    const maxDim = Math.max(L, P, ridgeH * 1.45);
+    const camDist = maxDim * 2.15 / view3D.zoom;
+    const fov = Math.min(cssW, cssH) * 1.38;
+    const centerY = ridgeH * 0.45;
+    const cy = Math.cos(view3D.yaw), sy = Math.sin(view3D.yaw);
+    const cp = Math.cos(view3D.pitch), sp = Math.sin(view3D.pitch);
+
+    function toCam(p) {
+      const x = p[0];
+      const y = p[1] - centerY;
+      const z = p[2];
+      // Rotate around Y (yaw)
+      const x1 = x * cy - z * sy;
+      const z1 = x * sy + z * cy;
+      // Rotate around X (pitch)
+      const y2 = y * cp - z1 * sp;
+      const z2 = y * sp + z1 * cp + camDist;
+      return [x1, y2, z2];
+    }
+
+    function project(c) {
+      const zSafe = Math.max(0.5, c[2]);
+      const s = fov / zSafe;
+      return [cssW / 2 + c[0] * s, cssH / 2 - c[1] * s + 10, zSafe];
+    }
+
+    // Light vector in world space
+    const light = [0.45, 0.82, 0.55];
+    const lightLen = Math.hypot(light[0], light[1], light[2]);
+    light[0] /= lightLen; light[1] /= lightLen; light[2] /= lightLen;
+
+    const faces = [];
+
+    function addPoly(pts3D, fillStyle, strokeStyle, lineW, isGlass) {
+      const camPts = pts3D.map(toCam);
+      let avgZ = 0;
+      for (let i = 0; i < camPts.length; i++) avgZ += camPts[i][2];
+      avgZ /= camPts.length;
+
+      // Subtle directional lighting for glass/solid faces
+      let computedFill = fillStyle;
+      if (Array.isArray(fillStyle)) {
+        const a = pts3D[0], b = pts3D[1], c = pts3D[2];
+        const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+        const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+        let nx = uy * vz - uz * vy;
+        let ny = uz * vx - ux * vz;
+        let nz = ux * vy - uy * vx;
+        const nLen = Math.hypot(nx, ny, nz) || 1;
+        nx /= nLen; ny /= nLen; nz /= nLen;
+        const ndl = Math.abs(nx * light[0] + ny * light[1] + nz * light[2]);
+        const shade = isGlass ? (0.82 + 0.28 * ndl) : (0.72 + 0.34 * ndl);
+        const r = Math.min(255, Math.round(fillStyle[0] * shade));
+        const g = Math.min(255, Math.round(fillStyle[1] * shade));
+        const bl = Math.min(255, Math.round(fillStyle[2] * shade));
+        const al = fillStyle.length > 3 ? fillStyle[3] : 1;
+        computedFill = `rgba(${r},${g},${bl},${al})`;
+      }
+
+      faces.push({
+        pts2D: camPts.map(project),
+        depth: avgZ,
+        fill: computedFill,
+        stroke: strokeStyle,
+        lineW: lineW || 1
+      });
+    }
+
+    const halfL = L / 2;
+    const padMargin = 1.4;
+
+    // 1. Ground Concrete Pad / Patio Base
+    addPoly(
+      [
+        [-halfL - padMargin, 0, -halfP - padMargin],
+        [halfL + padMargin, 0, -halfP - padMargin],
+        [halfL + padMargin, 0, halfP + padMargin],
+        [-halfL - padMargin, 0, halfP + padMargin]
+      ],
+      [212, 220, 228, 0.92],
+      "#94a3b8",
+      1,
+      false
+    );
+
+    // 2. Host House Wall behind Lean-To
+    if (!isEvenspan) {
+      const wallExtraX = 1.6;
+      const wallExtraH = 1.3;
+      addPoly(
+        [
+          [-halfL - wallExtraX, 0, -halfP - 0.08],
+          [halfL + wallExtraX, 0, -halfP - 0.08],
+          [halfL + wallExtraX, ridgeH + wallExtraH, -halfP - 0.08],
+          [-halfL - wallExtraX, ridgeH + wallExtraH, -halfP - 0.08]
+        ],
+        [226, 232, 240, 0.96],
+        "#94a3b8",
+        1.2,
+        false
+      );
+    }
+
+    // 3. Bay-by-Bay Basewall & Glazed Roof/Wall Panels
+    const bayW = L / drawBays;
+    for (let b = 0; b < drawBays; b++) {
+      const x0 = -halfL + b * bayW;
+      const x1 = x0 + bayW;
+
+      // Front Masonry Basewall (if Basewall selected)
+      if (isBasewall && basewallH > 0) {
+        addPoly(
+          [
+            [x0, 0, halfP],
+            [x1, 0, halfP],
+            [x1, basewallH, halfP],
+            [x0, basewallH, halfP]
+          ],
+          [168, 152, 136, 0.96],
+          "#786757",
+          1.0,
+          false
+        );
+        if (isEvenspan) {
+          addPoly(
+            [
+              [x0, 0, -halfP],
+              [x1, 0, -halfP],
+              [x1, basewallH, -halfP],
+              [x0, basewallH, -halfP]
+            ],
+            [168, 152, 136, 0.96],
+            "#786757",
+            1.0,
+            false
+          );
+        }
+      }
+
+      // Glazed Profile Strips
+      for (let i = 0; i < profile.length - 1; i++) {
+        const pA = profile[i];
+        const pB = profile[i + 1];
+        const tint = pB.zone === "roof" ? roofTint : wallTint;
+        addPoly(
+          [
+            [x0, pA.y, pA.z],
+            [x1, pA.y, pA.z],
+            [x1, pB.y, pB.z],
+            [x0, pB.y, pB.z]
+          ],
+          tint,
+          frameStroke,
+          1.35,
+          true
+        );
+      }
+
+      // Sierra Evenspan Collar Ties
+      if (isEvenspan && modelData.frameType === "Sierra" && modelData.clearspanOrCollarTie > 0 && b > 0) {
+        const tieY = fwH + (ridgeH - fwH) * 0.42;
+        const tieZ = halfP * 0.58;
+        addPoly(
+          [
+            [x0 - 0.04, tieY, -tieZ],
+            [x0 + 0.04, tieY, -tieZ],
+            [x0 + 0.04, tieY + 0.16, tieZ],
+            [x0 - 0.04, tieY + 0.16, tieZ]
+          ],
+          frameFill,
+          frameStroke,
+          1.2,
+          false
+        );
+      }
+    }
+
+    // 4. Left & Right Gable Ends (when checked)
+    function buildGableEnd(xPos) {
+      // Basewall strip on gable end if Basewall
+      if (isBasewall && basewallH > 0) {
+        addPoly(
+          [
+            [xPos, 0, halfP],
+            [xPos, 0, -halfP],
+            [xPos, basewallH, -halfP],
+            [xPos, basewallH, halfP]
+          ],
+          [168, 152, 136, 0.96],
+          "#786757",
+          1.0,
+          false
+        );
+      }
+      // Glazed gable polygon
+      const gablePts = [];
+      for (let i = 0; i < profile.length; i++) {
+        gablePts.push([xPos, profile[i].y, profile[i].z]);
+      }
+      if (!isEvenspan) {
+        gablePts.push([xPos, basewallH, -halfP]);
+      }
+      addPoly(gablePts, gableTint, frameStroke, 1.8, true);
+
+      // Vertical gable mullions for architectural realism
+      const mullionCount = Math.max(1, Math.min(5, Math.round(P / 3.2)));
+      for (let m = 1; m < mullionCount; m++) {
+        const mz = -halfP + (P * m) / mullionCount;
+        // Interpolate roof height at mz
+        let topY = fwH;
+        if (!isEvenspan) {
+          topY = fwH + ((halfP - mz) / P) * (ridgeH - fwH);
+        } else {
+          topY = fwH + (1 - Math.abs(mz) / halfP) * (ridgeH - fwH);
+        }
+        addPoly(
+          [
+            [xPos, basewallH, mz - 0.03],
+            [xPos, basewallH, mz + 0.03],
+            [xPos, topY, mz + 0.03],
+            [xPos, topY, mz - 0.03]
+          ],
+          frameFill,
+          frameStroke,
+          1.1,
+          false
+        );
+      }
+    }
+
+    if (gableLeft) buildGableEnd(-halfL);
+    if (gableRight) buildGableEnd(halfL);
+
+    // Painter sort back-to-front
+    faces.sort((a, b) => b.depth - a.depth);
+
+    for (let i = 0; i < faces.length; i++) {
+      const f = faces[i];
+      ctx.beginPath();
+      ctx.moveTo(f.pts2D[0][0], f.pts2D[0][1]);
+      for (let j = 1; j < f.pts2D.length; j++) {
+        ctx.lineTo(f.pts2D[j][0], f.pts2D[j][1]);
+      }
+      ctx.closePath();
+      if (f.fill) {
+        ctx.fillStyle = f.fill;
+        ctx.fill();
+      }
+      if (f.stroke) {
+        ctx.strokeStyle = f.stroke;
+        ctx.lineWidth = f.lineW;
+        ctx.lineJoin = "round";
+        ctx.stroke();
+      }
+    }
+
+    const capEl = document.getElementById("preview-3d-caption");
+    if (capEl) {
+      capEl.textContent = `${modelData.frameType} ${modelData.model} • ${bays} Bays`;
+    }
+  }
+
   // Render Official Model CAD Drawing (or fallback SVG Cross-Section Profile)
   function buildArchitecturalSVG(quoteState) {
     const { modelData, specs, includeClearspan } = quoteState;
@@ -10858,8 +11295,9 @@ window.PDFGenerator = (function () {
     const grandTotalEl = document.getElementById("summary-grand-total");
     if (grandTotalEl) grandTotalEl.textContent = fmtMoney(pricing.grandTotal);
 
-    // Render SVG
+    // Render 2D CAD & 3D Interactive View
     document.getElementById("svg-profile-container").innerHTML = buildArchitecturalSVG(quoteState);
+    render3DGreenhouse(quoteState);
 
     // Update Mini Spec Grid
     document.getElementById("stat-projection").textContent = modelData.projection;
@@ -12482,6 +12920,88 @@ window.PDFGenerator = (function () {
       };
       reader.readAsText(file);
     });
+
+
+    // 3D / 2D Preview Toggle & Orbit Controls
+    const previewToggle = document.getElementById("preview-mode-toggle");
+    if (previewToggle) {
+      previewToggle.querySelectorAll("[data-preview-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mode = btn.getAttribute("data-preview-mode");
+          view3D.mode = mode;
+          previewToggle.querySelectorAll("[data-preview-mode]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById("preview-3d-wrap").style.display = mode === "3d" ? "block" : "none";
+          document.getElementById("controls-3d-bar").style.display = mode === "3d" ? "flex" : "none";
+          document.getElementById("svg-profile-container").style.display = mode === "2d" ? "block" : "none";
+          if (mode === "3d" && view3D.lastQuoteState) {
+            render3DGreenhouse(view3D.lastQuoteState);
+          }
+        });
+      });
+    }
+
+    const canvas3D = document.getElementById("greenhouse-3d-canvas");
+    if (canvas3D) {
+      canvas3D.addEventListener("pointerdown", (e) => {
+        view3D.dragging = true;
+        view3D.lastX = e.clientX;
+        view3D.lastY = e.clientY;
+        canvas3D.style.cursor = "grabbing";
+        try { canvas3D.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      canvas3D.addEventListener("pointermove", (e) => {
+        if (!view3D.dragging) return;
+        const dx = e.clientX - view3D.lastX;
+        const dy = e.clientY - view3D.lastY;
+        view3D.lastX = e.clientX;
+        view3D.lastY = e.clientY;
+        view3D.yaw += dx * 0.01;
+        view3D.pitch = Math.max(0.06, Math.min(1.15, view3D.pitch + dy * 0.008));
+        if (view3D.lastQuoteState) render3DGreenhouse(view3D.lastQuoteState);
+      });
+      const stopDrag = () => {
+        view3D.dragging = false;
+        canvas3D.style.cursor = "grab";
+      };
+      canvas3D.addEventListener("pointerup", stopDrag);
+      canvas3D.addEventListener("pointercancel", stopDrag);
+      canvas3D.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        view3D.zoom = Math.max(0.55, Math.min(2.2, view3D.zoom * (e.deltaY < 0 ? 1.09 : 0.92)));
+        if (view3D.lastQuoteState) render3DGreenhouse(view3D.lastQuoteState);
+      }, { passive: false });
+
+      window.addEventListener("resize", () => {
+        if (view3D.mode === "3d" && view3D.lastQuoteState) {
+          render3DGreenhouse(view3D.lastQuoteState);
+        }
+      });
+    }
+
+    const btnZoomIn = document.getElementById("btn-3d-zoom-in");
+    if (btnZoomIn) {
+      btnZoomIn.addEventListener("click", () => {
+        view3D.zoom = Math.min(2.2, view3D.zoom * 1.15);
+        if (view3D.lastQuoteState) render3DGreenhouse(view3D.lastQuoteState);
+      });
+    }
+    const btnZoomOut = document.getElementById("btn-3d-zoom-out");
+    if (btnZoomOut) {
+      btnZoomOut.addEventListener("click", () => {
+        view3D.zoom = Math.max(0.55, view3D.zoom / 1.15);
+        if (view3D.lastQuoteState) render3DGreenhouse(view3D.lastQuoteState);
+      });
+    }
+    const btnReset3D = document.getElementById("btn-3d-reset");
+    if (btnReset3D) {
+      btnReset3D.addEventListener("click", () => {
+        view3D.yaw = -0.62;
+        view3D.pitch = 0.34;
+        view3D.zoom = 1.0;
+        if (view3D.lastQuoteState) render3DGreenhouse(view3D.lastQuoteState);
+      });
+    }
 
     loadLivePricingFromBackend();
 

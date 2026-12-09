@@ -1358,10 +1358,12 @@ select option:disabled {
                   <button type="button" class="pill-btn active" data-preview-mode="3d" style="padding: 5px 10px; font-size: 12px; min-width: 110px;">3D Interactive View</button>
                   <button type="button" class="pill-btn" data-preview-mode="2d" style="padding: 5px 10px; font-size: 12px; min-width: 110px;">2D CAD Drawing</button>
                 </div>
-                <div id="controls-3d-bar" style="display: flex; align-items: center; gap: 6px;">
+                <div id="controls-3d-bar" style="display: flex; align-items: center; gap: 5px; flex-wrap: wrap;">
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-3d-top" title="Top-Down View" style="padding: 3px 8px;">Top</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-3d-back" title="Back / 180° View" style="padding: 3px 8px;">Back</button>
                   <button type="button" class="btn btn-outline btn-sm" id="btn-3d-zoom-in" title="Zoom In" style="padding: 3px 8px;">+</button>
                   <button type="button" class="btn btn-outline btn-sm" id="btn-3d-zoom-out" title="Zoom Out" style="padding: 3px 8px;">−</button>
-                  <button type="button" class="btn btn-outline btn-sm" id="btn-3d-reset" style="padding: 3px 9px;">Reset View</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-3d-reset" style="padding: 3px 9px;">Reset</button>
                 </div>
               </div>
 
@@ -9882,25 +9884,25 @@ window.PDFGenerator = (function () {
       if (isCurved) {
         const curveR = Math.min(1.65, fwH - basewallH - 0.3, P * 0.25);
         const startY = Math.max(basewallH + 0.2, fwH - curveR);
-        profile.push({ z: halfP, y: basewallH, zone: "wall" });
-        profile.push({ z: halfP, y: startY, zone: "wall" });
-        const segs = 5;
+        profile.push({ z: halfP, y: basewallH, zone: "wall", transom: true });
+        profile.push({ z: halfP, y: startY, zone: "wall", transom: true });
+        const segs = 6;
         for (let i = 1; i <= segs; i++) {
           const t = i / segs;
-          // Quadratic Bezier from (halfP, startY) -> ctrl (halfP, fwH) -> (halfP - curveR, fwH + curveR * slope)
           const p0z = halfP, p0y = startY;
           const p1z = halfP, p1y = fwH;
           const p2z = halfP - curveR, p2y = fwH + curveR * slope;
           const mt = 1 - t;
           const cz = mt * mt * p0z + 2 * mt * t * p1z + t * t * p2z;
           const cy = mt * mt * p0y + 2 * mt * t * p1y + t * t * p2y;
-          profile.push({ z: cz, y: cy, zone: i <= 2 ? "wall" : "roof" });
+          // Only draw a transom bar at the end of the single curved glass pane (i === segs)
+          profile.push({ z: cz, y: cy, zone: "roof", transom: i === segs });
         }
-        profile.push({ z: -halfP, y: ridgeH, zone: "roof" });
+        profile.push({ z: -halfP, y: ridgeH, zone: "roof", transom: true });
       } else {
-        profile.push({ z: halfP, y: basewallH, zone: "wall" });
-        profile.push({ z: halfP, y: fwH, zone: "wall" });
-        profile.push({ z: -halfP, y: ridgeH, zone: "roof" });
+        profile.push({ z: halfP, y: basewallH, zone: "wall", transom: true });
+        profile.push({ z: halfP, y: fwH, zone: "wall", transom: true });
+        profile.push({ z: -halfP, y: ridgeH, zone: "roof", transom: true });
       }
     } else {
       // Evenspan: Symmetrical from z = +halfP up to (0, ridgeH) and down to z = -halfP
@@ -9909,9 +9911,9 @@ window.PDFGenerator = (function () {
         const curveR = Math.min(1.6, fwH - basewallH - 0.3, halfP * 0.28);
         const startY = Math.max(basewallH + 0.2, fwH - curveR);
         // Front side (+halfP)
-        profile.push({ z: halfP, y: basewallH, zone: "wall" });
-        profile.push({ z: halfP, y: startY, zone: "wall" });
-        const segs = 4;
+        profile.push({ z: halfP, y: basewallH, zone: "wall", transom: true });
+        profile.push({ z: halfP, y: startY, zone: "wall", transom: true });
+        const segs = 6;
         for (let i = 1; i <= segs; i++) {
           const t = i / segs;
           const mt = 1 - t;
@@ -9921,12 +9923,13 @@ window.PDFGenerator = (function () {
           profile.push({
             z: mt * mt * p0z + 2 * mt * t * p1z + t * t * p2z,
             y: mt * mt * p0y + 2 * mt * t * p1y + t * t * p2y,
-            zone: i <= 1 ? "wall" : "roof"
+            zone: "roof",
+            transom: i === segs
           });
         }
         // Center peak
-        profile.push({ z: 0, y: ridgeH, zone: "roof" });
-        // Back side (-halfP)
+        profile.push({ z: 0, y: ridgeH, zone: "roof", transom: true });
+        // Back side (-halfP) — single curved pane from top of back curve down to startY
         for (let i = 0; i <= segs; i++) {
           const t = i / segs;
           const mt = 1 - t;
@@ -9936,16 +9939,17 @@ window.PDFGenerator = (function () {
           profile.push({
             z: mt * mt * p0z + 2 * mt * t * p1z + t * t * p2z,
             y: mt * mt * p0y + 2 * mt * t * p1y + t * t * p2y,
-            zone: i >= segs - 1 ? "wall" : "roof"
+            zone: "roof",
+            transom: i === 0 || i === segs
           });
         }
-        profile.push({ z: -halfP, y: basewallH, zone: "wall" });
+        profile.push({ z: -halfP, y: basewallH, zone: "wall", transom: true });
       } else {
-        profile.push({ z: halfP, y: basewallH, zone: "wall" });
-        profile.push({ z: halfP, y: fwH, zone: "wall" });
-        profile.push({ z: 0, y: ridgeH, zone: "roof" });
-        profile.push({ z: -halfP, y: fwH, zone: "roof" });
-        profile.push({ z: -halfP, y: basewallH, zone: "wall" });
+        profile.push({ z: halfP, y: basewallH, zone: "wall", transom: true });
+        profile.push({ z: halfP, y: fwH, zone: "wall", transom: true });
+        profile.push({ z: 0, y: ridgeH, zone: "roof", transom: true });
+        profile.push({ z: -halfP, y: fwH, zone: "roof", transom: true });
+        profile.push({ z: -halfP, y: basewallH, zone: "wall", transom: true });
       }
     }
 
@@ -9983,7 +9987,7 @@ window.PDFGenerator = (function () {
 
     const faces = [];
 
-    function addPoly(pts3D, fillStyle, strokeStyle, lineW, isGlass) {
+    function addPoly(pts3D, fillStyle, strokeStyle, lineW, isGlass, edgeMask) {
       const camPts = pts3D.map(toCam);
       let avgZ = 0;
       for (let i = 0; i < camPts.length; i++) avgZ += camPts[i][2];
@@ -10014,7 +10018,8 @@ window.PDFGenerator = (function () {
         depth: avgZ,
         fill: computedFill,
         stroke: strokeStyle,
-        lineW: lineW || 1
+        lineW: lineW || 1,
+        edgeMask: edgeMask || null
       });
     }
 
@@ -10089,11 +10094,13 @@ window.PDFGenerator = (function () {
         }
       }
 
-      // Glazed Profile Strips
+      // Glazed Profile Strips (single continuous curved glass pane — only draw transom bars at pane boundaries!)
       for (let i = 0; i < profile.length - 1; i++) {
         const pA = profile[i];
         const pB = profile[i + 1];
         const tint = pB.zone === "roof" ? roofTint : wallTint;
+        // Edge 0: bottom (x0->x1 at pA), Edge 1: right rafter (x1 pA->pB), Edge 2: top (x1->x0 at pB), Edge 3: left rafter (x0 pB->pA)
+        const mask = [!!pA.transom, true, !!pB.transom, true];
         addPoly(
           [
             [x0, pA.y, pA.z],
@@ -10104,7 +10111,8 @@ window.PDFGenerator = (function () {
           tint,
           frameStroke,
           1.35,
-          true
+          true,
+          mask
         );
       }
 
@@ -10202,7 +10210,20 @@ window.PDFGenerator = (function () {
         ctx.strokeStyle = f.stroke;
         ctx.lineWidth = f.lineW;
         ctx.lineJoin = "round";
-        ctx.stroke();
+        ctx.lineCap = "round";
+        if (f.edgeMask) {
+          for (let eIdx = 0; eIdx < f.pts2D.length; eIdx++) {
+            if (!f.edgeMask[eIdx]) continue;
+            const a = f.pts2D[eIdx];
+            const b = f.pts2D[(eIdx + 1) % f.pts2D.length];
+            ctx.beginPath();
+            ctx.moveTo(a[0], a[1]);
+            ctx.lineTo(b[0], b[1]);
+            ctx.stroke();
+          }
+        } else {
+          ctx.stroke();
+        }
       }
     }
 
@@ -12956,8 +12977,8 @@ window.PDFGenerator = (function () {
         const dy = e.clientY - view3D.lastY;
         view3D.lastX = e.clientX;
         view3D.lastY = e.clientY;
-        view3D.yaw += dx * 0.01;
-        view3D.pitch = Math.max(0.06, Math.min(1.15, view3D.pitch + dy * 0.008));
+        view3D.yaw += dx * 0.014;
+        view3D.pitch = Math.max(0.02, Math.min(1.56, view3D.pitch + dy * 0.011));
         if (view3D.lastQuoteState) render3DGreenhouse(view3D.lastQuoteState);
       });
       const stopDrag = () => {
@@ -12990,6 +13011,20 @@ window.PDFGenerator = (function () {
     if (btnZoomOut) {
       btnZoomOut.addEventListener("click", () => {
         view3D.zoom = Math.max(0.55, view3D.zoom / 1.15);
+        if (view3D.lastQuoteState) render3DGreenhouse(view3D.lastQuoteState);
+      });
+    }
+    const btnTop3D = document.getElementById("btn-3d-top");
+    if (btnTop3D) {
+      btnTop3D.addEventListener("click", () => {
+        view3D.pitch = 1.54;
+        if (view3D.lastQuoteState) render3DGreenhouse(view3D.lastQuoteState);
+      });
+    }
+    const btnBack3D = document.getElementById("btn-3d-back");
+    if (btnBack3D) {
+      btnBack3D.addEventListener("click", () => {
+        view3D.yaw += Math.PI;
         if (view3D.lastQuoteState) render3DGreenhouse(view3D.lastQuoteState);
       });
     }

@@ -1505,10 +1505,12 @@ select option:disabled {
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
               <div style="display: flex; gap: 8px; flex-wrap: wrap; flex: 1;">
                 <input type="text" id="admin-quotes-search" class="form-control" style="max-width: 320px;" placeholder="Search by Name, Email, Zip, Quote #, or Model..." />
-                <select id="admin-quotes-status-filter" class="form-control" style="max-width: 175px;">
-                  <option value="ALL">All Quotes</option>
+                <select id="admin-quotes-status-filter" class="form-control" style="max-width: 195px;">
+                  <option value="ACTIVE">Active Quotes (Default)</option>
                   <option value="NEW">New / Unread Only</option>
                   <option value="READ">Seen / Read Only</option>
+                  <option value="ARCHIVED">Archived Only</option>
+                  <option value="ALL">All (Including Archived)</option>
                 </select>
               </div>
               <div style="display: flex; align-items: center; gap: 10px;">
@@ -12464,8 +12466,14 @@ window.PDFGenerator = (function () {
       setTimeout(() => URL.revokeObjectURL(url), 3000);
     }
 
+    function getQuoteStatus(q) {
+      const st = String(q.Status || "").trim().toLowerCase();
+      if (st === "archived") return "archived";
+      if (st === "read") return "read";
+      return "new";
+    }
     function isQuoteSeen(q) {
-      return String(q.Status || "").trim().toLowerCase() === "read";
+      return getQuoteStatus(q) === "read";
     }
 
     function setQuoteStatusInBackend(rec, newStatus) {
@@ -12481,24 +12489,42 @@ window.PDFGenerator = (function () {
       }).catch(() => {});
     }
 
+    function deleteQuoteInBackend(rec) {
+      const idxInCache = adminQuotesCache.indexOf(rec);
+      if (idxInCache >= 0) adminQuotesCache.splice(idxInCache, 1);
+      renderAdminQuotesTable();
+      if (!adminPassword) return;
+      callBackendPost({
+        action: "admin_delete_quote",
+        password: adminPassword,
+        quoteNumber: rec.Quote_Number || "",
+        timestamp: rec.Timestamp ? String(rec.Timestamp) : ""
+      })
+        .then(() => showToast(`Permanently deleted quote ${rec.Quote_Number || ""}`))
+        .catch((err) => showToast("Delete error: " + err.message));
+    }
+
     function renderAdminQuotesTable() {
       const tbody = document.getElementById("admin-quotes-tbody");
       const qSearch = (document.getElementById("admin-quotes-search").value || "").trim().toLowerCase();
       const statusFilterEl = document.getElementById("admin-quotes-status-filter");
-      const statusFilter = statusFilterEl ? statusFilterEl.value : "ALL";
+      const statusFilter = statusFilterEl ? statusFilterEl.value : "ACTIVE";
 
-      const unreadTotal = adminQuotesCache.filter((q) => !isQuoteSeen(q)).length;
+      const unreadTotal = adminQuotesCache.filter((q) => getQuoteStatus(q) === "new").length;
+      const archivedTotal = adminQuotesCache.filter((q) => getQuoteStatus(q) === "archived").length;
       const filtered = adminQuotesCache.filter((q) => {
-        const seen = isQuoteSeen(q);
-        if (statusFilter === "NEW" && seen) return false;
-        if (statusFilter === "READ" && !seen) return false;
+        const st = getQuoteStatus(q);
+        if (statusFilter === "ACTIVE" && st === "archived") return false;
+        if (statusFilter === "NEW" && st !== "new") return false;
+        if (statusFilter === "READ" && st !== "read") return false;
+        if (statusFilter === "ARCHIVED" && st !== "archived") return false;
         if (!qSearch) return true;
         const hay = `${q.Quote_Number} ${q.Customer_Name} ${q.Customer_Email} ${q.Customer_Zip} ${q.Model} ${q.Frame_Type}`.toLowerCase();
         return hay.includes(qSearch);
       });
 
       document.getElementById("admin-quotes-count-label").innerHTML =
-        `<span style="color: #8f4f10; font-weight: 800;">${unreadTotal} Unread</span> • ${filtered.length} Shown (${adminQuotesCache.length} Total)`;
+        `<span style="color: #8f4f10; font-weight: 800;">${unreadTotal} Unread</span> • ${filtered.length} Shown • ${archivedTotal} Archived`;
 
       if (filtered.length === 0) {
         tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 18px;">No matching submitted quotes found.</td></tr>`;
@@ -12508,17 +12534,28 @@ window.PDFGenerator = (function () {
       tbody.innerHTML = filtered
         .map((q, idx) => {
           const dt = q.Quote_Date || (q.Timestamp ? String(q.Timestamp).slice(0, 10) : "—");
-          const seen = isQuoteSeen(q);
-          const statusBadge = seen
-            ? `<span style="display: inline-block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;">✓ Seen</span>`
-            : `<span style="display: inline-block; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800;">● NEW</span>`;
-          const rowStyle = seen ? "" : "background: #eef4fc;";
+          const st = getQuoteStatus(q);
+          let statusBadge = `<span style="display: inline-block; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800;">● NEW</span>`;
+          let rowStyle = "background: #eef4fc;";
+          if (st === "read") {
+            statusBadge = `<span style="display: inline-block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;">✓ Seen</span>`;
+            rowStyle = "";
+          } else if (st === "archived") {
+            statusBadge = `<span style="display: inline-block; background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;">Archived</span>`;
+            rowStyle = "opacity: 0.78;";
+          }
           return `
             <tr style="${rowStyle}">
               <td>${statusBadge}</td>
               <td style="white-space: nowrap;">
-                <button type="button" class="btn btn-primary btn-sm" data-admin-load-quote="${idx}">Load Quote &amp; PDF</button>
-                <button type="button" class="btn btn-outline btn-sm" data-admin-toggle-seen="${idx}" style="margin-left: 4px;">${seen ? "Mark New" : "Mark Seen"}</button>
+                <button type="button" class="btn btn-primary btn-sm" data-admin-load-quote="${idx}">Load Quote</button>
+                ${
+                  st !== "archived"
+                    ? `<button type="button" class="btn btn-outline btn-sm" data-admin-toggle-seen="${idx}" style="margin-left: 4px;">${st === "read" ? "Mark New" : "Mark Seen"}</button>`
+                    : ""
+                }
+                <button type="button" class="btn btn-outline btn-sm" data-admin-toggle-archive="${idx}" style="margin-left: 4px;">${st === "archived" ? "Restore" : "Archive"}</button>
+                <button type="button" class="btn btn-outline btn-sm" data-admin-delete-quote="${idx}" style="margin-left: 4px; color: var(--danger); border-color: #fecaca;" title="Permanently delete quote">Delete</button>
               </td>
               <td>${dt}</td>
               <td><strong>${q.Quote_Number || "—"}</strong></td>
@@ -12537,9 +12574,32 @@ window.PDFGenerator = (function () {
           const i = Number(e.currentTarget.getAttribute("data-admin-toggle-seen"));
           const rec = filtered[i];
           if (!rec) return;
-          const nextStatus = isQuoteSeen(rec) ? "New" : "Read";
+          const nextStatus = getQuoteStatus(rec) === "read" ? "New" : "Read";
           setQuoteStatusInBackend(rec, nextStatus);
           showToast(nextStatus === "Read" ? "Marked quote as Seen" : "Marked quote as New (Unread)");
+        });
+      });
+
+      tbody.querySelectorAll("[data-admin-toggle-archive]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          const i = Number(e.currentTarget.getAttribute("data-admin-toggle-archive"));
+          const rec = filtered[i];
+          if (!rec) return;
+          const isArch = getQuoteStatus(rec) === "archived";
+          const nextStatus = isArch ? "Read" : "Archived";
+          setQuoteStatusInBackend(rec, nextStatus);
+          showToast(isArch ? "Restored quote to Active list" : "Archived quote (hidden from Active list)");
+        });
+      });
+
+      tbody.querySelectorAll("[data-admin-delete-quote]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          const i = Number(e.currentTarget.getAttribute("data-admin-delete-quote"));
+          const rec = filtered[i];
+          if (!rec) return;
+          if (confirm(`Permanently delete quote ${rec.Quote_Number || ""} (${rec.Customer_Name || "Customer"}) from Google Sheets?`)) {
+            deleteQuoteInBackend(rec);
+          }
         });
       });
 
@@ -12548,7 +12608,7 @@ window.PDFGenerator = (function () {
           const i = Number(e.currentTarget.getAttribute("data-admin-load-quote"));
           const rec = filtered[i];
           if (!rec) return;
-          if (!isQuoteSeen(rec)) {
+          if (getQuoteStatus(rec) === "new") {
             setQuoteStatusInBackend(rec, "Read");
           }
           if (rec.Snapshot_JSON) {

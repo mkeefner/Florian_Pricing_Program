@@ -1503,7 +1503,14 @@ select option:disabled {
           <!-- PANE 1: SUBMITTED QUOTES DATABASE -->
           <div id="admin-pane-quotes" class="admin-pane">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
-              <input type="text" id="admin-quotes-search" class="form-control" style="max-width: 340px;" placeholder="Search by Name, Email, Zip, Quote #, or Model..." />
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; flex: 1;">
+                <input type="text" id="admin-quotes-search" class="form-control" style="max-width: 320px;" placeholder="Search by Name, Email, Zip, Quote #, or Model..." />
+                <select id="admin-quotes-status-filter" class="form-control" style="max-width: 175px;">
+                  <option value="ALL">All Quotes</option>
+                  <option value="NEW">New / Unread Only</option>
+                  <option value="READ">Seen / Read Only</option>
+                </select>
+              </div>
               <div style="display: flex; align-items: center; gap: 10px;">
                 <span id="admin-quotes-count-label" style="font-size: 12.5px; color: var(--text-muted); font-weight: 600;">0 submitted quotes</span>
                 <button type="button" class="btn btn-outline btn-sm" id="btn-admin-refresh-quotes">Refresh Quotes</button>
@@ -1513,7 +1520,8 @@ select option:disabled {
               <table class="catalog-table">
                 <thead>
                   <tr>
-                    <th>Action</th>
+                    <th>Status</th>
+                    <th>Actions</th>
                     <th>Date</th>
                     <th>Quote #</th>
                     <th>Customer</th>
@@ -1524,7 +1532,7 @@ select option:disabled {
                   </tr>
                 </thead>
                 <tbody id="admin-quotes-tbody">
-                  <tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 18px;">Click "Refresh Quotes" to load submitted quotes.</td></tr>
+                  <tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 18px;">Click "Refresh Quotes" to load submitted quotes.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -12456,27 +12464,62 @@ window.PDFGenerator = (function () {
       setTimeout(() => URL.revokeObjectURL(url), 3000);
     }
 
+    function isQuoteSeen(q) {
+      return String(q.Status || "").trim().toLowerCase() === "read";
+    }
+
+    function setQuoteStatusInBackend(rec, newStatus) {
+      rec.Status = newStatus;
+      renderAdminQuotesTable();
+      if (!adminPassword) return;
+      callBackendPost({
+        action: "admin_mark_quote_status",
+        password: adminPassword,
+        quoteNumber: rec.Quote_Number || "",
+        timestamp: rec.Timestamp ? String(rec.Timestamp) : "",
+        status: newStatus
+      }).catch(() => {});
+    }
+
     function renderAdminQuotesTable() {
       const tbody = document.getElementById("admin-quotes-tbody");
       const qSearch = (document.getElementById("admin-quotes-search").value || "").trim().toLowerCase();
+      const statusFilterEl = document.getElementById("admin-quotes-status-filter");
+      const statusFilter = statusFilterEl ? statusFilterEl.value : "ALL";
+
+      const unreadTotal = adminQuotesCache.filter((q) => !isQuoteSeen(q)).length;
       const filtered = adminQuotesCache.filter((q) => {
+        const seen = isQuoteSeen(q);
+        if (statusFilter === "NEW" && seen) return false;
+        if (statusFilter === "READ" && !seen) return false;
         if (!qSearch) return true;
         const hay = `${q.Quote_Number} ${q.Customer_Name} ${q.Customer_Email} ${q.Customer_Zip} ${q.Model} ${q.Frame_Type}`.toLowerCase();
         return hay.includes(qSearch);
       });
-      document.getElementById("admin-quotes-count-label").textContent = `${filtered.length} submitted quote${filtered.length === 1 ? "" : "s"}`;
+
+      document.getElementById("admin-quotes-count-label").innerHTML =
+        `<span style="color: #8f4f10; font-weight: 800;">${unreadTotal} Unread</span> • ${filtered.length} Shown (${adminQuotesCache.length} Total)`;
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 18px;">No matching submitted quotes found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 18px;">No matching submitted quotes found.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = filtered
         .map((q, idx) => {
           const dt = q.Quote_Date || (q.Timestamp ? String(q.Timestamp).slice(0, 10) : "—");
+          const seen = isQuoteSeen(q);
+          const statusBadge = seen
+            ? `<span style="display: inline-block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;">✓ Seen</span>`
+            : `<span style="display: inline-block; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800;">● NEW</span>`;
+          const rowStyle = seen ? "" : "background: #eef4fc;";
           return `
-            <tr>
-              <td><button type="button" class="btn btn-primary btn-sm" data-admin-load-quote="${idx}">Load Quote &amp; PDF</button></td>
+            <tr style="${rowStyle}">
+              <td>${statusBadge}</td>
+              <td style="white-space: nowrap;">
+                <button type="button" class="btn btn-primary btn-sm" data-admin-load-quote="${idx}">Load Quote &amp; PDF</button>
+                <button type="button" class="btn btn-outline btn-sm" data-admin-toggle-seen="${idx}" style="margin-left: 4px;">${seen ? "Mark New" : "Mark Seen"}</button>
+              </td>
               <td>${dt}</td>
               <td><strong>${q.Quote_Number || "—"}</strong></td>
               <td><strong>${q.Customer_Name || "—"}</strong></td>
@@ -12489,11 +12532,25 @@ window.PDFGenerator = (function () {
         })
         .join("");
 
+      tbody.querySelectorAll("[data-admin-toggle-seen]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          const i = Number(e.currentTarget.getAttribute("data-admin-toggle-seen"));
+          const rec = filtered[i];
+          if (!rec) return;
+          const nextStatus = isQuoteSeen(rec) ? "New" : "Read";
+          setQuoteStatusInBackend(rec, nextStatus);
+          showToast(nextStatus === "Read" ? "Marked quote as Seen" : "Marked quote as New (Unread)");
+        });
+      });
+
       tbody.querySelectorAll("[data-admin-load-quote]").forEach((btn) => {
         btn.addEventListener("click", (e) => {
           const i = Number(e.currentTarget.getAttribute("data-admin-load-quote"));
           const rec = filtered[i];
           if (!rec) return;
+          if (!isQuoteSeen(rec)) {
+            setQuoteStatusInBackend(rec, "Read");
+          }
           if (rec.Snapshot_JSON) {
             try {
               const snap = JSON.parse(rec.Snapshot_JSON);
@@ -12537,7 +12594,7 @@ window.PDFGenerator = (function () {
     function fetchAdminQuotes() {
       if (!adminPassword) return;
       const tbody = document.getElementById("admin-quotes-tbody");
-      tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 18px;">Loading submitted quotes from Google Sheets...</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 18px;">Loading submitted quotes from Google Sheets...</td></tr>`;
       callBackendPost({ action: "admin_get_quotes", password: adminPassword })
         .then((res) => {
           adminQuotesCache = res.quotes || [];
@@ -12549,7 +12606,7 @@ window.PDFGenerator = (function () {
           renderAdminQuotesTable();
         })
         .catch((err) => {
-          tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--danger); padding: 18px;">${err.message}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--danger); padding: 18px;">${err.message}</td></tr>`;
         });
     }
 
@@ -12778,6 +12835,7 @@ window.PDFGenerator = (function () {
 
     document.getElementById("btn-admin-refresh-quotes").addEventListener("click", fetchAdminQuotes);
     document.getElementById("admin-quotes-search").addEventListener("input", renderAdminQuotesTable);
+    document.getElementById("admin-quotes-status-filter").addEventListener("change", renderAdminQuotesTable);
     document.getElementById("admin-model-frame-filter").addEventListener("change", renderAdminPricingTables);
     document.getElementById("admin-model-search").addEventListener("input", renderAdminPricingTables);
     document.getElementById("btn-admin-save-pricing-top").addEventListener("click", saveLivePricingToDatabase);

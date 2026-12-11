@@ -1515,6 +1515,7 @@ select option:disabled {
               </div>
               <div style="display: flex; align-items: center; gap: 10px;">
                 <span id="admin-quotes-count-label" style="font-size: 12.5px; color: var(--text-muted); font-weight: 600;">0 submitted quotes</span>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-admin-clean-blanks" style="color: var(--danger); border-color: #fecaca;">Clean Blank Rows</button>
                 <button type="button" class="btn btn-outline btn-sm" id="btn-admin-refresh-quotes">Refresh Quotes</button>
               </div>
             </div>
@@ -12894,6 +12895,17 @@ window.PDFGenerator = (function () {
     });
 
     document.getElementById("btn-admin-refresh-quotes").addEventListener("click", fetchAdminQuotes);
+    document.getElementById("btn-admin-clean-blanks").addEventListener("click", () => {
+      if (!adminPassword) return;
+      if (!confirm("Remove all blank/empty quote rows from Google Sheets?")) return;
+      showToast("Cleaning blank rows...");
+      callBackendPost({ action: "admin_cleanup_blank_quotes", password: adminPassword })
+        .then((res) => {
+          showToast(`Removed ${res.removed || 0} blank row(s).`);
+          fetchAdminQuotes();
+        })
+        .catch((err) => showToast("Cleanup error: " + err.message));
+    });
     document.getElementById("admin-quotes-search").addEventListener("input", renderAdminQuotesTable);
     document.getElementById("admin-quotes-status-filter").addEventListener("change", renderAdminQuotesTable);
     document.getElementById("admin-model-frame-filter").addEventListener("change", renderAdminPricingTables);

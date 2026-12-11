@@ -1515,6 +1515,7 @@ select option:disabled {
               </div>
               <div style="display: flex; align-items: center; gap: 10px;">
                 <span id="admin-quotes-count-label" style="font-size: 12.5px; color: var(--text-muted); font-weight: 600;">0 submitted quotes</span>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-admin-export-quotes-csv">Export CSV</button>
                 <button type="button" class="btn btn-outline btn-sm" id="btn-admin-clean-blanks" style="color: var(--danger); border-color: #fecaca;">Clean Blank Rows</button>
                 <button type="button" class="btn btn-outline btn-sm" id="btn-admin-refresh-quotes">Refresh Quotes</button>
               </div>
@@ -12524,6 +12525,7 @@ window.PDFGenerator = (function () {
         return hay.includes(qSearch);
       });
 
+      window.__ADMIN_FILTERED_QUOTES = filtered;
       document.getElementById("admin-quotes-count-label").innerHTML =
         `<span style="color: #8f4f10; font-weight: 800;">${unreadTotal} Unread</span> • ${filtered.length} Shown • ${archivedTotal} Archived`;
 
@@ -12895,6 +12897,31 @@ window.PDFGenerator = (function () {
     });
 
     document.getElementById("btn-admin-refresh-quotes").addEventListener("click", fetchAdminQuotes);
+    document.getElementById("btn-admin-export-quotes-csv").addEventListener("click", () => {
+      const list = window.__ADMIN_FILTERED_QUOTES || adminQuotesCache || [];
+      if (!list.length) {
+        showToast("No quotes to export.");
+        return;
+      }
+      const headers = [
+        "Status", "Quote_Date", "Quote_Number", "Customer_Name", "Customer_Email",
+        "Customer_Phone", "Customer_Zip", "Customer_Address", "Frame_Type", "Model",
+        "Bays_Length", "Gables", "Finish", "Glazing_Summary",
+        "Subtotal", "SC_Tax", "Total_Quote", "Deposit_35"
+      ];
+      const exportRows = list.map((q) => {
+        const st = getQuoteStatus(q);
+        const statusLabel = st === "archived" ? "Archived" : (st === "read" ? "Seen" : "New");
+        return Object.assign({}, q, {
+          Status: statusLabel,
+          Quote_Date: q.Quote_Date || (q.Timestamp ? String(q.Timestamp).slice(0, 10) : "")
+        });
+      });
+      const todayStr = new Date().toISOString().slice(0, 10);
+      downloadCSV(`Florian_Submitted_Quotes_${todayStr}.csv`, headers, exportRows);
+      showToast(`Exported ${exportRows.length} quote(s) to CSV`);
+    });
+
     document.getElementById("btn-admin-clean-blanks").addEventListener("click", () => {
       if (!adminPassword) return;
       if (!confirm("Remove all blank/empty quote rows from Google Sheets?")) return;

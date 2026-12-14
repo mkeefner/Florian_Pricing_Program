@@ -12490,9 +12490,17 @@ window.PDFGenerator = (function () {
         timestamp: rec.Timestamp ? String(rec.Timestamp) : "",
         rowNumber: rec._rowNumber || 0,
         status: newStatus
-      }).catch((err) => {
-        showToast("Status save error: " + (err && err.message ? err.message : "Could not save status"));
-      });
+      })
+        .then((res) => {
+          if (res && res.updated) {
+            showToast(`✓ Saved "${newStatus}" to Google Sheets (Row ${(res.updatedRows || [rec._rowNumber]).join(",")})`);
+          } else {
+            showToast("Warning: Sheet row was not updated. Check Apps Script deployment.");
+          }
+        })
+        .catch((err) => {
+          showToast("Status save error: " + (err && err.message ? err.message : "Could not save status"));
+        });
     }
 
     function deleteQuoteInBackend(rec) {
@@ -12583,8 +12591,8 @@ window.PDFGenerator = (function () {
           const rec = filtered[i];
           if (!rec) return;
           const nextStatus = getQuoteStatus(rec) === "read" ? "New" : "Read";
+          showToast("Saving status...");
           setQuoteStatusInBackend(rec, nextStatus);
-          showToast(nextStatus === "Read" ? "Marked quote as Seen" : "Marked quote as New (Unread)");
         });
       });
 
@@ -12595,8 +12603,8 @@ window.PDFGenerator = (function () {
           if (!rec) return;
           const isArch = getQuoteStatus(rec) === "archived";
           const nextStatus = isArch ? "Read" : "Archived";
+          showToast("Saving status...");
           setQuoteStatusInBackend(rec, nextStatus);
-          showToast(isArch ? "Restored quote to Active list" : "Archived quote (hidden from Active list)");
         });
       });
 

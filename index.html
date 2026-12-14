@@ -9006,7 +9006,7 @@ window.PDFGenerator = (function () {
     // 4. ITEMIZED PRICING BREAKDOWN TABLE
     let curY = 312;
     fillRect(M, curY, contentW, 18, 19, 49, 92);
-    drawText("ITEMIZED PRICING BREAKDOWN", M + 10, curY + 12, 8.5, "F2", 255, 255, 255);
+    drawText("ITEMIZED PRICING BREAKDOWN (ALL AMOUNTS IN USD)", M + 10, curY + 12, 8.2, "F2", 255, 255, 255);
     drawText("QTY / FORMULA", M + 310, curY + 12, 7.5, "F2", 205, 222, 245);
     drawText("UNIT / RATE", M + 440, curY + 12, 7.5, "F2", 205, 222, 245, "right");
     drawText("LINE TOTAL", W - M - 10, curY + 12, 7.5, "F2", 255, 255, 255, "right");
@@ -9214,7 +9214,7 @@ window.PDFGenerator = (function () {
 
     const grandY = curY + summaryRows.length * 16 + 4;
     fillRect(totalsX, grandY, totalsW, 28, 19, 49, 92);
-    drawText("TOTAL QUOTE PRICE", totalsX + 10, grandY + 18, 9, "F2", 251, 216, 168);
+    drawText("TOTAL QUOTE (USD)", totalsX + 10, grandY + 18, 9, "F2", 251, 216, 168);
     drawText(formatMoney(pricing.grandTotal), totalsX + totalsW - 10, grandY + 18.5, 12.5, "F2", 255, 255, 255, "right");
 
     // 6. FOOTER & SIGNATURE BLOCK
@@ -11163,7 +11163,7 @@ window.PDFGenerator = (function () {
       </div>
 
       <div class="quote-box" style="margin-bottom: 20px;">
-        <div class="quote-box-title">Itemized Pricing Breakdown</div>
+        <div class="quote-box-title" style="display: flex; justify-content: space-between; align-items: center;"><span>Itemized Pricing Breakdown</span><span style="font-size: 11px; font-weight: 700; color: var(--text-muted);">All Amounts in USD ($)</span></div>
         <table class="breakdown-table">
           <thead>
             <tr>
@@ -11246,7 +11246,8 @@ window.PDFGenerator = (function () {
         <div class="quote-box-title">Payment Schedule &amp; Estimated Lead Time</div>
         <div class="quote-box-content" style="font-size: 12.5px; color: var(--text-main); line-height: 1.6;">
           <div style="margin-bottom: 6px;"><strong>Materials Deposit:</strong> 35% of total (${fmtMoney(Math.round(pricing.grandTotal * 0.35))}) with remaining balance (${fmtMoney((pricing.grandTotal - Math.round(pricing.grandTotal * 0.35)))}), shipping, and fees due prior to shipping.</div>
-          <div><strong>Estimated Lead Time:</strong> Lead times are approximately 10 weeks from the date the Florian shop drawings are approved.</div>
+          <div style="margin-bottom: 6px;"><strong>Estimated Lead Time:</strong> Lead times are approximately 10 weeks from the date the Florian shop drawings are approved.</div>
+          <div><strong>Currency:</strong> All prices and amounts shown on this quote are in <strong>US Dollars (USD)</strong>.</div>
         </div>
       </div>
 
@@ -12107,7 +12108,7 @@ window.PDFGenerator = (function () {
         `Gable Ends: ${gableText}`,
         `Frame Finish: ${finishLabel}`,
         ``,
-        `--- ITEMIZED PRICING BREAKDOWN ---`,
+        `--- ITEMIZED PRICING BREAKDOWN (ALL AMOUNTS IN USD) ---`,
         `Total Price for ${bays}-Bays (${modelData.frameType} ${modelData.model}): ${fmtMoney(pricing.roomBaseCost)}`,
         `Gable Ends (${gableText}): ${fmtMoney(pricing.gablesCost)}`
       ];
@@ -12129,7 +12130,7 @@ window.PDFGenerator = (function () {
       const depAmt = Math.round(pricing.grandTotal * 0.35);
       const remAmt = pricing.grandTotal - depAmt;
       lines.push(``);
-      lines.push(`TOTAL QUOTE PRICE: ${fmtMoney(pricing.grandTotal)}`);
+      lines.push(`TOTAL QUOTE PRICE (USD): ${fmtMoney(pricing.grandTotal)}`);
       lines.push(`Materials Deposit (35%): ${fmtMoney(depAmt)}`);
       lines.push(`Remaining Balance (65% + shipping & fees due prior to shipping): ${fmtMoney(remAmt)}`);
       lines.push(`Estimated Lead Time: Approximately 10 weeks from the date Florian shop drawings are approved.`);
@@ -13436,6 +13437,9 @@ window.PDFGenerator = (function () {
     let lastDimKey = "";
     let currentTarget = new THREE.Vector3(0, 4, 0);
     let currentDist = 26;
+    let projDimGroup = null;
+    let heightDimGroup = null;
+    let currentRoomL = 10;
 
     function fitCamera(L, span, ridge, forceReset = false) {
       const dimKey = `${L.toFixed(1)}-${span.toFixed(1)}-${ridge.toFixed(1)}`;
@@ -13672,14 +13676,23 @@ window.PDFGenerator = (function () {
         g.add(ventGrp);
       }
 
-      // 7. Crisp 3D Dimension Lines & Floating Labels (matching Lovable!)
-      const side = -1.6, edge = span + 1.6;
+      // 7. Crisp 3D Dimension Lines & Floating Labels (Projection dynamically follows the side you are viewing!)
+      currentRoomL = L;
+      const edge = span + 1.6;
       addBar(g, [0, 0.2, edge], [L, 0.2, edge], dimMat, 0.13);
-      addBar(g, [side, 0.2, 0], [side, 0.2, span], dimMat, 0.13);
-      addBar(g, [side, 0, rz], [side, ridgeHeight, rz], dimMat, 0.13);
       g.add(makeLabelSprite("Length", fmtFeetIn(L), [L / 2, 0.3, edge]));
-      g.add(makeLabelSprite(free ? "Width" : "Projection", fmtFeetIn(span), [side, 0.3, span / 2]));
-      g.add(makeLabelSprite(free ? "Peak Ht" : "Height", fmtFeetIn(ridgeHeight), [side, ridgeHeight + 0.65, rz]));
+
+      projDimGroup = new THREE.Group();
+      addBar(projDimGroup, [0, 0.2, 0], [0, 0.2, span], dimMat, 0.13);
+      projDimGroup.add(makeLabelSprite(free ? "Width" : "Projection", fmtFeetIn(span), [0, 0.3, span / 2]));
+      projDimGroup.position.x = camera.position.x >= controls.target.x ? (L + 1.6) : -1.6;
+      g.add(projDimGroup);
+
+      heightDimGroup = new THREE.Group();
+      addBar(heightDimGroup, [0, 0, rz], [0, ridgeHeight, rz], dimMat, 0.13);
+      heightDimGroup.add(makeLabelSprite(free ? "Peak Ht" : "Height", fmtFeetIn(ridgeHeight), [0, ridgeHeight + 0.65, rz]));
+      heightDimGroup.position.x = camera.position.x >= controls.target.x ? -1.6 : (L + 1.6);
+      g.add(heightDimGroup);
 
       fitCamera(L, span, ridgeHeight, false);
 
@@ -13700,6 +13713,11 @@ window.PDFGenerator = (function () {
     function animate() {
       requestAnimationFrame(animate);
       controls.update();
+      if (projDimGroup && heightDimGroup) {
+        const viewingRight = camera.position.x >= controls.target.x;
+        projDimGroup.position.x = viewingRight ? (currentRoomL + 1.6) : -1.6;
+        heightDimGroup.position.x = viewingRight ? -1.6 : (currentRoomL + 1.6);
+      }
       renderer.render(scene, camera);
     }
     animate();

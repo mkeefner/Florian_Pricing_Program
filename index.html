@@ -12488,8 +12488,11 @@ window.PDFGenerator = (function () {
         password: adminPassword,
         quoteNumber: rec.Quote_Number || "",
         timestamp: rec.Timestamp ? String(rec.Timestamp) : "",
+        rowNumber: rec._rowNumber || 0,
         status: newStatus
-      }).catch(() => {});
+      }).catch((err) => {
+        showToast("Status save error: " + (err && err.message ? err.message : "Could not save status"));
+      });
     }
 
     function deleteQuoteInBackend(rec) {
@@ -12501,7 +12504,8 @@ window.PDFGenerator = (function () {
         action: "admin_delete_quote",
         password: adminPassword,
         quoteNumber: rec.Quote_Number || "",
-        timestamp: rec.Timestamp ? String(rec.Timestamp) : ""
+        timestamp: rec.Timestamp ? String(rec.Timestamp) : "",
+        rowNumber: rec._rowNumber || 0
       })
         .then(() => showToast(`Permanently deleted quote ${rec.Quote_Number || ""}`))
         .catch((err) => showToast("Delete error: " + err.message));

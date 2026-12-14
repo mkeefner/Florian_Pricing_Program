@@ -1103,20 +1103,20 @@ select option:disabled {
                   <input type="text" id="cust-name" class="form-control" placeholder="Enter your full name (required)" required />
                 </div>
                 <div class="form-group col-6">
-                  <label for="cust-address">Address (Adrs)</label>
-                  <input type="text" id="cust-address" class="form-control" placeholder="Street address" />
+                  <label for="cust-address">Street Address</label>
+                  <input type="text" id="cust-address" class="form-control" placeholder="Street address (US or Canada)" />
                 </div>
                 <div class="form-group col-4">
                   <label for="cust-city">City</label>
                   <input type="text" id="cust-city" class="form-control" placeholder="City" />
                 </div>
                 <div class="form-group col-4">
-                  <label for="cust-state">State</label>
-                  <input type="text" id="cust-state" class="form-control" placeholder="State" />
+                  <label for="cust-state">State / Province</label>
+                  <input type="text" id="cust-state" class="form-control" placeholder="State or Province (e.g. SC, ON)" />
                 </div>
                 <div class="form-group col-4">
-                  <label for="cust-zip">Zip Code <span style="color: var(--danger);">*</span></label>
-                  <input type="text" id="cust-zip" class="form-control" placeholder="Zip code (required)" required />
+                  <label for="cust-zip">Zip / Postal Code <span style="color: var(--danger);">*</span></label>
+                  <input type="text" id="cust-zip" class="form-control" placeholder="Zip or Postal Code (e.g. 29440 or M5V 3L9)" required />
                 </div>
                 <div class="form-group col-6">
                   <label for="cust-phone">Phone</label>
@@ -1429,7 +1429,7 @@ select option:disabled {
                 By submitting you agree to allow Florian Greenhouse to contact you about this quote.
               </p>
               <p id="submit-required-hint" style="font-size: 12px; color: var(--danger); margin-bottom: 12px;">
-                Please enter your Name, Email Address, and Zip Code above to enable Submit.
+                Please enter your Name, Email Address, and Zip / Postal Code above to enable Submit.
               </p>
               <button type="button" class="btn btn-primary" id="btn-submit-quote" style="width: 100%; padding: 12px 18px; font-size: 15px;" disabled>
                 Submit
@@ -1504,7 +1504,7 @@ select option:disabled {
           <div id="admin-pane-quotes" class="admin-pane">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
               <div style="display: flex; gap: 8px; flex-wrap: wrap; flex: 1;">
-                <input type="text" id="admin-quotes-search" class="form-control" style="max-width: 320px;" placeholder="Search by Name, Email, Zip, Quote #, or Model..." />
+                <input type="text" id="admin-quotes-search" class="form-control" style="max-width: 320px;" placeholder="Search by Name, Email, Zip/Postal, Quote #, or Model..." />
                 <select id="admin-quotes-status-filter" class="form-control" style="max-width: 195px;">
                   <option value="ACTIVE">Active Quotes (Default)</option>
                   <option value="NEW">New / Unread Only</option>
@@ -1530,7 +1530,7 @@ select option:disabled {
                     <th>Quote #</th>
                     <th>Customer</th>
                     <th>Email / Phone</th>
-                    <th>Zip</th>
+                    <th>Zip / Postal</th>
                     <th>Room Model &amp; Size</th>
                     <th>Total Quote</th>
                   </tr>
@@ -11122,7 +11122,7 @@ window.PDFGenerator = (function () {
           <div class="quote-box-content">
             <div class="kv-row"><span>Customer Name:</span><span>${customer.name || "—"}</span></div>
             <div class="kv-row"><span>Street Address:</span><span>${customer.address || "—"}</span></div>
-            <div class="kv-row"><span>City / State / Zip:</span><span>${[customer.city, customer.state, customer.zip].filter(Boolean).join(", ") || "—"}</span></div>
+            <div class="kv-row"><span>City / State-Province / Postal:</span><span>${[customer.city, customer.state, customer.zip].filter(Boolean).join(", ") || "—"}</span></div>
             <div class="kv-row"><span>Phone:</span><span>${customer.phone || "—"}</span></div>
             <div class="kv-row"><span>Email:</span><span>${customer.email || "—"}</span></div>
           </div>
@@ -11857,7 +11857,7 @@ window.PDFGenerator = (function () {
       btn.addEventListener("click", () => {
         const targetTab = btn.getAttribute("data-tab");
         if (targetTab === "tab-pdf-preview" && !isRequiredCustomerInfoValid()) {
-          showToast("Please enter your Name, Email Address, and Zip Code, then click Submit.");
+          showToast("Please enter your Name, Email Address, and Zip / Postal Code, then click Submit.");
           return;
         }
         switchTab(targetTab);
@@ -12096,7 +12096,7 @@ window.PDFGenerator = (function () {
         `Email: ${customer.email || ""}`,
         `Phone: ${customer.phone || "N/A"}`,
         `Address: ${customer.address || "N/A"}`,
-        `City/State/Zip: ${[customer.city, customer.state, customer.zip].filter(Boolean).join(", ")}`,
+        `City/State-Province/Postal: ${[customer.city, customer.state, customer.zip].filter(Boolean).join(", ")}`,
         `Consent: Customer agreed to allow Florian Greenhouse to contact them about this quote.`,
         ``,
         `--- ROOM CONFIGURATION ---`,
@@ -12268,7 +12268,7 @@ window.PDFGenerator = (function () {
     if (btnSubmitQuote) {
       btnSubmitQuote.addEventListener("click", () => {
         if (!isRequiredCustomerInfoValid()) {
-          showToast("Please enter your Name, Email Address, and Zip Code before submitting.");
+          showToast("Please enter your Name, Email Address, and Zip / Postal Code before submitting.");
           return;
         }
         updateSummariesOnly();

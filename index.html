@@ -1504,13 +1504,18 @@ select option:disabled {
           <div id="admin-pane-quotes" class="admin-pane">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
               <div style="display: flex; gap: 8px; flex-wrap: wrap; flex: 1;">
-                <input type="text" id="admin-quotes-search" class="form-control" style="max-width: 320px;" placeholder="Search by Name, Email, Zip/Postal, Quote #, or Model..." />
-                <select id="admin-quotes-status-filter" class="form-control" style="max-width: 195px;">
+                <input type="text" id="admin-quotes-search" class="form-control" style="max-width: 300px;" placeholder="Search Name, Email, Zip, Quote #, Rep Code, Model..." />
+                <select id="admin-quotes-status-filter" class="form-control" style="max-width: 190px;">
                   <option value="ACTIVE">Active Quotes (Default)</option>
                   <option value="NEW">New / Unread Only</option>
                   <option value="READ">Seen / Read Only</option>
                   <option value="ARCHIVED">Archived Only</option>
                   <option value="ALL">All (Including Archived)</option>
+                </select>
+                <select id="admin-quotes-source-filter" class="form-control" style="max-width: 175px;">
+                  <option value="ALL">All Sources</option>
+                  <option value="ONLINE">Online Leads Only</option>
+                  <option value="INTERNAL">Internal Quotes Only</option>
                 </select>
               </div>
               <div style="display: flex; align-items: center; gap: 10px;">
@@ -1525,6 +1530,7 @@ select option:disabled {
                 <thead>
                   <tr>
                     <th>Status</th>
+                    <th>Source / Rep</th>
                     <th>Actions</th>
                     <th>Date</th>
                     <th>Quote #</th>
@@ -1536,7 +1542,7 @@ select option:disabled {
                   </tr>
                 </thead>
                 <tbody id="admin-quotes-tbody">
-                  <tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 18px;">Click "Refresh Quotes" to load submitted quotes.</td></tr>
+                  <tr><td colspan="10" style="text-align: center; color: var(--text-muted); padding: 18px;">Click "Refresh Quotes" to load submitted quotes.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -12192,6 +12198,9 @@ window.PDFGenerator = (function () {
 
       const payload = {
         action: "submit_quote",
+        source: "Online",
+        salesmanCode: "",
+        sendEmails: true,
         customerName: qs.customer.name || "",
         customerEmail: customerEmail,
         customerZip: qs.customer.zip || "",
@@ -12519,11 +12528,19 @@ window.PDFGenerator = (function () {
         .catch((err) => showToast("Delete error: " + err.message));
     }
 
+    function getQuoteSource(q) {
+      const s = String((q && q.Source) || "").trim().toLowerCase();
+      if (s === "internal") return "internal";
+      return "online";
+    }
+
     function renderAdminQuotesTable() {
       const tbody = document.getElementById("admin-quotes-tbody");
       const qSearch = (document.getElementById("admin-quotes-search").value || "").trim().toLowerCase();
       const statusFilterEl = document.getElementById("admin-quotes-status-filter");
       const statusFilter = statusFilterEl ? statusFilterEl.value : "ACTIVE";
+      const sourceFilterEl = document.getElementById("admin-quotes-source-filter");
+      const sourceFilter = sourceFilterEl ? sourceFilterEl.value : "ALL";
 
       const unreadTotal = adminQuotesCache.filter((q) => getQuoteStatus(q) === "new").length;
       const archivedTotal = adminQuotesCache.filter((q) => getQuoteStatus(q) === "archived").length;
@@ -12533,8 +12550,11 @@ window.PDFGenerator = (function () {
         if (statusFilter === "NEW" && st !== "new") return false;
         if (statusFilter === "READ" && st !== "read") return false;
         if (statusFilter === "ARCHIVED" && st !== "archived") return false;
+        const src = getQuoteSource(q);
+        if (sourceFilter === "ONLINE" && src !== "online") return false;
+        if (sourceFilter === "INTERNAL" && src !== "internal") return false;
         if (!qSearch) return true;
-        const hay = `${q.Quote_Number} ${q.Customer_Name} ${q.Customer_Email} ${q.Customer_Zip} ${q.Model} ${q.Frame_Type}`.toLowerCase();
+        const hay = `${q.Quote_Number} ${q.Customer_Name} ${q.Customer_Email} ${q.Customer_Zip} ${q.Model} ${q.Frame_Type} ${q.Source || "Online"} ${q.Salesman_Code || ""}`.toLowerCase();
         return hay.includes(qSearch);
       });
 
@@ -12543,7 +12563,7 @@ window.PDFGenerator = (function () {
         `<span style="color: #8f4f10; font-weight: 800;">${unreadTotal} Unread</span> • ${filtered.length} Shown • ${archivedTotal} Archived`;
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 18px;">No matching submitted quotes found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: var(--text-muted); padding: 18px;">No matching submitted quotes found.</td></tr>`;
         return;
       }
 
@@ -12560,9 +12580,16 @@ window.PDFGenerator = (function () {
             statusBadge = `<span style="display: inline-block; background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;">Archived</span>`;
             rowStyle = "opacity: 0.78;";
           }
+          const src = getQuoteSource(q);
+          const repCode = String(q.Salesman_Code || "").trim();
+          const sourceBadge =
+            src === "internal"
+              ? `<span style="display: inline-block; background: #fdf4e7; color: #8f4f10; border: 1px solid #f0cfa4; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800;">Internal</span>${repCode ? `<div style="font-size: 11px; color: var(--primary); font-weight: 700; margin-top: 3px;">Rep: ${repCode}</div>` : ""}`
+              : `<span style="display: inline-block; background: #eef4fc; color: #13315c; border: 1px solid #bfd4f2; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;">Online</span>`;
           return `
             <tr style="${rowStyle}">
               <td>${statusBadge}</td>
+              <td style="white-space: nowrap;">${sourceBadge}</td>
               <td style="white-space: nowrap;">
                 <button type="button" class="btn btn-primary btn-sm" data-admin-load-quote="${idx}">Load Quote</button>
                 ${
@@ -12670,7 +12697,7 @@ window.PDFGenerator = (function () {
     function fetchAdminQuotes() {
       if (!adminPassword) return;
       const tbody = document.getElementById("admin-quotes-tbody");
-      tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 18px;">Loading submitted quotes from Google Sheets...</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: var(--text-muted); padding: 18px;">Loading submitted quotes from Google Sheets...</td></tr>`;
       callBackendPost({ action: "admin_get_quotes", password: adminPassword })
         .then((res) => {
           adminQuotesCache = res.quotes || [];
@@ -12682,7 +12709,7 @@ window.PDFGenerator = (function () {
           renderAdminQuotesTable();
         })
         .catch((err) => {
-          tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--danger); padding: 18px;">${err.message}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: var(--danger); padding: 18px;">${err.message}</td></tr>`;
         });
     }
 
@@ -12917,7 +12944,7 @@ window.PDFGenerator = (function () {
         return;
       }
       const headers = [
-        "Status", "Quote_Date", "Quote_Number", "Customer_Name", "Customer_Email",
+        "Status", "Source", "Salesman_Code", "Quote_Date", "Quote_Number", "Customer_Name", "Customer_Email",
         "Customer_Phone", "Customer_Zip", "Customer_Address", "Frame_Type", "Model",
         "Bays_Length", "Gables", "Finish", "Glazing_Summary",
         "Subtotal", "SC_Tax", "Total_Quote", "Deposit_35"
@@ -12925,8 +12952,11 @@ window.PDFGenerator = (function () {
       const exportRows = list.map((q) => {
         const st = getQuoteStatus(q);
         const statusLabel = st === "archived" ? "Archived" : (st === "read" ? "Seen" : "New");
+        const srcLabel = getQuoteSource(q) === "internal" ? "Internal" : "Online";
         return Object.assign({}, q, {
           Status: statusLabel,
+          Source: srcLabel,
+          Salesman_Code: String(q.Salesman_Code || "").trim(),
           Quote_Date: q.Quote_Date || (q.Timestamp ? String(q.Timestamp).slice(0, 10) : "")
         });
       });
@@ -12948,6 +12978,7 @@ window.PDFGenerator = (function () {
     });
     document.getElementById("admin-quotes-search").addEventListener("input", renderAdminQuotesTable);
     document.getElementById("admin-quotes-status-filter").addEventListener("change", renderAdminQuotesTable);
+    document.getElementById("admin-quotes-source-filter").addEventListener("change", renderAdminQuotesTable);
     document.getElementById("admin-model-frame-filter").addEventListener("change", renderAdminPricingTables);
     document.getElementById("admin-model-search").addEventListener("input", renderAdminPricingTables);
     document.getElementById("btn-admin-save-pricing-top").addEventListener("click", saveLivePricingToDatabase);
